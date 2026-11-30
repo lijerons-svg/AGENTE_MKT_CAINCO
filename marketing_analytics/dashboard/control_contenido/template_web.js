@@ -94,9 +94,8 @@ function renderFiltrosWeb() {
 }
 
 /* Se elige con el buscador de arriba (autocompletar, ver
-   renderSugerenciasPaginaWeb) o haciendo clic en una fila de "Páginas más
-   visitadas" (ver renderTablaWebPaginas) — acá solo se muestra la
-   selección actual, con una "x" para sacarla. */
+   renderSugerenciasPaginaWeb) — acá solo se muestra la selección
+   actual, con una "x" para sacarla. */
 function renderFiltroPaginaWeb() {
   const cont = document.getElementById('filtro-pagina-web');
   if (!cont) return;
@@ -262,38 +261,6 @@ function renderTablaWebEventos(eventos) {
   );
 }
 
-function renderTablaWebPaginas(paginas) {
-  const porPagina = {};
-  paginas.forEach((f) => {
-    const clave = `${f.unidad}|${f.pagina}`;
-    const acc = porPagina[clave] || { unidad: f.unidad, pagina: f.pagina, sesiones: 0, vistas_pagina: 0 };
-    acc.sesiones += Number(f.sesiones) || 0;
-    acc.vistas_pagina += Number(f.vistas_pagina) || 0;
-    porPagina[clave] = acc;
-  });
-  const filas = Object.values(porPagina);
-
-  tablaInteractiva(
-    'tabla-web-paginas',
-    filas,
-    [
-      { clave: 'pagina', etiqueta: 'Página', largo: true },
-      { clave: 'unidad', etiqueta: 'Sitio' },
-      { clave: 'sesiones', etiqueta: 'Sesiones', tipo: 'num' },
-      { clave: 'vistas_pagina', etiqueta: 'Vistas', tipo: 'num' },
-    ],
-    {
-      ordenInicial: 'sesiones',
-      dirInicial: 'desc',
-      onFilaClick: (fila) => {
-        estado.paginaWeb = estado.paginaWeb === fila.pagina ? null : fila.pagina; // clic de nuevo = deseleccionar
-        renderWeb();
-      },
-      esFilaActiva: (fila) => fila.pagina === estado.paginaWeb,
-    },
-  );
-}
-
 function renderWeb() {
   if (!DATA.ga4) return; // corridas viejas, antes de este tab, no traen la clave
   renderFiltrosWeb();
@@ -306,5 +273,4 @@ function renderWeb() {
   renderChartWebEvolucion(diarias, paginas);
   renderChartWebCanales(canales);
   renderTablaWebEventos(eventos);
-  renderTablaWebPaginas(paginas);
 }
