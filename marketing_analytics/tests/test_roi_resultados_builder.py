@@ -301,6 +301,44 @@ def test_evento_reasignado_no_deja_fila_fantasma_sin_datos_manuales(conn):
     assert nombres == ["Evento nuevo"]
 
 
+def test_fila_sin_nombre_de_evento_y_sin_datos_manuales_se_elimina(conn):
+    """Bug real reportado por la usuaria: una fila de "Resumen por Evento"
+    sin "Nombre de evento" (ej. alguien la borró a mano en Excel, o quedó
+    de un pegado accidental) con solo "Inversión total" cargada quedaba ahí
+    para siempre — sin nombre, la limpieza de filas fantasma nunca la
+    alcanzaba porque esa limpieza solo revisa filas que SÍ tienen nombre."""
+    ruta_roi, ruta_resultados = _rutas()
+    upsert_meta_ads(
+        conn,
+        [_registro(datetime.date(2026, 7, 1), "facebook", 50.0, campana="Campaña A", id_campana="camp_a")],
+    )
+    generar_roi_campanas(conn, ruta_roi)
+    generar_roi_resultados(ruta_roi, ruta_resultados)
+
+    wb = openpyxl.load_workbook(ruta_resultados)
+    _asignar_evento(wb.active, "camp_a", "Evento real")
+    wb.save(ruta_resultados)
+    generar_roi_resultados(ruta_roi, ruta_resultados)
+
+    wb2 = openpyxl.load_workbook(ruta_resultados)
+    resumen = wb2["Resumen por Evento"]
+    resumen["E2"] = 20  # Leads cargados a mano en la fila de "Evento real"
+    # Filas intrusas: una vacía del todo y otra con SOLO inversión, sin
+    # nombre ni ningún dato manual — el mismo patrón que apareció en el
+    # archivo real.
+    resumen["D5"] = 99.56
+    wb2.save(ruta_resultados)
+
+    generar_roi_resultados(ruta_roi, ruta_resultados)
+
+    wb3 = openpyxl.load_workbook(ruta_resultados)
+    filas = list(wb3["Resumen por Evento"].iter_rows(min_row=2, values_only=True))
+
+    assert len(filas) == 1
+    assert filas[0][0] == "Evento real"
+    assert filas[0][4] == 20  # el Leads cargado a mano se preserva
+
+
 def test_espacio_de_mas_en_nombre_de_evento_no_duplica_la_fila(conn):
     """Bug real de QA: una campaña cargada con " Curso X" (espacio al
     principio) generaba una fila nueva en vez de sumarse a la fila ya

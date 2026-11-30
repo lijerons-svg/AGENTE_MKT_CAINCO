@@ -44,7 +44,10 @@ Hoja "Resumen por Evento" (por Nombre de evento):
     Las campañas sin evento asignado todavía se agrupan bajo
     "(Sin asignar)". Si un evento deja de tener campañas (porque se
     reasignaron) y no tiene datos manuales cargados, su fila se elimina en
-    vez de quedar como un fantasma con el monto viejo.
+    vez de quedar como un fantasma con el monto viejo. Una fila SIN nombre
+    de evento (ej. alguien borró esa celda a mano en Excel) también se
+    elimina si no tiene datos manuales — de lo contrario quedaría
+    invisible para siempre: sin nombre, nunca se vuelve a tocar.
 
     El nombre de evento se compara con los espacios colapsados (ver
     _normalizar_nombre): un espacio de más al cargarlo a mano no debe
@@ -162,6 +165,26 @@ def _actualizar_resumen_por_evento(wb: Workbook, ws_campanas: Worksheet, cols_ca
     col_r_leads = cols["Leads"]
     col_r_subscribers = cols["Subscribers"]
     col_r_revenue = cols["Revenue"]
+
+    # Filas sin "Nombre de evento" (este script jamás escribe una fila sin
+    # nombre — ver más abajo) y sin ningún dato manual cargado: son basura
+    # (ej. un pegado accidental, o alguien borrando el nombre a mano en
+    # Excel) que, al no tener nombre, "fila_por_nombre" nunca las registra
+    # — así que la limpieza de filas fantasma de más abajo (que SÍ depende
+    # de tener un nombre) nunca las alcanza y quedarían ahí para siempre.
+    # Se eliminan primero, antes de armar "fila_por_nombre", para no tener
+    # que lidiar con el corrimiento de filas dos veces.
+    filas_sin_nombre_a_eliminar = [
+        fila_idx
+        for fila_idx in range(2, ws.max_row + 1)
+        if ws.cell(row=fila_idx, column=col_r_nombre).value is None
+        and all(
+            ws.cell(row=fila_idx, column=columna).value is None
+            for columna in (col_r_leads, col_r_subscribers, col_r_revenue)
+        )
+    ]
+    for fila in sorted(filas_sin_nombre_a_eliminar, reverse=True):
+        ws.delete_rows(fila, 1)
 
     fila_por_nombre: dict[str, int] = {}
     for fila_idx in range(2, ws.max_row + 1):
