@@ -150,7 +150,8 @@ def _construir_datos_ga4(conn: sqlite3.Connection) -> dict:
         "diarias": _filas_a_dicts(
             conn,
             """
-            SELECT unidad, property_id, fecha, sesiones, usuarios_totales, usuarios_nuevos
+            SELECT unidad, property_id, fecha, sesiones, usuarios_totales, usuarios_nuevos,
+                   sesiones_interactivas, duracion_interaccion_segundos
             FROM ga4_metricas_diarias ORDER BY fecha
             """,
         ),
@@ -158,7 +159,8 @@ def _construir_datos_ga4(conn: sqlite3.Connection) -> dict:
             conn,
             """
             SELECT unidad, property_id, fecha, pagina, sesiones, vistas_pagina,
-                   usuarios_totales, usuarios_nuevos
+                   usuarios_totales, usuarios_nuevos, sesiones_interactivas,
+                   duracion_interaccion_segundos
             FROM ga4_metricas_paginas ORDER BY fecha
             """,
         ),
@@ -178,6 +180,20 @@ def _construir_datos_ga4(conn: sqlite3.Connection) -> dict:
             FROM ga4_metricas_eventos
             WHERE pagina != ''  -- descarta filas de antes de que esta tabla incluyera página
             ORDER BY fecha
+            """,
+        ),
+        "paises": _filas_a_dicts(
+            conn,
+            """
+            SELECT unidad, property_id, fecha, pais, pagina, sesiones, usuarios_totales
+            FROM ga4_metricas_paises ORDER BY fecha
+            """,
+        ),
+        "dispositivos": _filas_a_dicts(
+            conn,
+            """
+            SELECT unidad, property_id, fecha, dispositivo, pagina, sesiones, usuarios_totales
+            FROM ga4_metricas_dispositivos ORDER BY fecha
             """,
         ),
     }

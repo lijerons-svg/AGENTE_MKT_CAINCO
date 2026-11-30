@@ -9,8 +9,10 @@ from marketing_analytics.database.repository import (
     upsert_control_perfiles,
     upsert_ga4_metricas_canales,
     upsert_ga4_metricas_diarias,
+    upsert_ga4_metricas_dispositivos,
     upsert_ga4_metricas_eventos,
     upsert_ga4_metricas_paginas,
+    upsert_ga4_metricas_paises,
     upsert_mailchimp_campanas,
     upsert_mailchimp_enlaces_whatsapp,
     upsert_meta_ads,
@@ -21,8 +23,10 @@ from marketing_analytics.models.records import (
     ControlPerfilMensual,
     GA4MetricaCanal,
     GA4MetricaDiaria,
+    GA4MetricaDispositivo,
     GA4MetricaEvento,
     GA4MetricaPagina,
+    GA4MetricaPais,
     MailchimpCampana,
     MailchimpEnlaceWhatsapp,
     MetaAdsRegistro,
@@ -307,14 +311,36 @@ def test_ga4_queda_global_con_sus_cuatro_desgloses(conn):
             fecha=datetime.date(2026, 7, 1), evento="contact_link_click", pagina="/curso-emprendimiento", conteo=3,
         )],
     )
+    upsert_ga4_metricas_paises(
+        conn,
+        [GA4MetricaPais(
+            unidad="CAINCO Sitio Principal", property_id="476689307",
+            fecha=datetime.date(2026, 7, 1), pais="Bolivia", pagina="/curso-emprendimiento",
+            sesiones=38, usuarios_totales=30,
+        )],
+    )
+    upsert_ga4_metricas_dispositivos(
+        conn,
+        [GA4MetricaDispositivo(
+            unidad="CAINCO Sitio Principal", property_id="476689307",
+            fecha=datetime.date(2026, 7, 1), dispositivo="mobile", pagina="/curso-emprendimiento",
+            sesiones=38, usuarios_totales=30,
+        )],
+    )
 
     datos = construir_datos_control_contenido(conn, _CONFIG)
 
     assert len(datos["ga4"]["diarias"]) == 1
     assert datos["ga4"]["diarias"][0]["sesiones"] == 100
+    assert datos["ga4"]["diarias"][0]["sesiones_interactivas"] == 0
+    assert datos["ga4"]["diarias"][0]["duracion_interaccion_segundos"] == 0
     assert len(datos["ga4"]["paginas"]) == 1
     assert datos["ga4"]["paginas"][0]["pagina"] == "/curso-emprendimiento"
     assert len(datos["ga4"]["canales"]) == 1
     assert datos["ga4"]["canales"][0]["canal"] == "Organic Social"
     assert len(datos["ga4"]["eventos"]) == 1
     assert datos["ga4"]["eventos"][0]["evento"] == "contact_link_click"
+    assert len(datos["ga4"]["paises"]) == 1
+    assert datos["ga4"]["paises"][0]["pais"] == "Bolivia"
+    assert len(datos["ga4"]["dispositivos"]) == 1
+    assert datos["ga4"]["dispositivos"][0]["dispositivo"] == "mobile"

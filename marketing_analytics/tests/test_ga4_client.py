@@ -26,11 +26,17 @@ def test_obtener_metricas_diarias_mapea_filas_de_ga4():
             "rows": [
                 {
                     "dimensionValues": [{"value": "20260715"}],
-                    "metricValues": [{"value": "42"}, {"value": "35"}, {"value": "10"}],
+                    "metricValues": [
+                        {"value": "42"}, {"value": "35"}, {"value": "10"},
+                        {"value": "30"}, {"value": "1234.5"},
+                    ],
                 },
                 {
                     "dimensionValues": [{"value": "20260716"}],
-                    "metricValues": [{"value": "50"}, {"value": "40"}, {"value": "12"}],
+                    "metricValues": [
+                        {"value": "50"}, {"value": "40"}, {"value": "12"},
+                        {"value": "33"}, {"value": "1500"},
+                    ],
                 },
             ]
         },
@@ -47,12 +53,16 @@ def test_obtener_metricas_diarias_mapea_filas_de_ga4():
             "sesiones": 42,
             "usuarios_totales": 35,
             "usuarios_nuevos": 10,
+            "sesiones_interactivas": 30,
+            "duracion_interaccion_segundos": 1234.5,
         },
         {
             "fecha": datetime.date(2026, 7, 16),
             "sesiones": 50,
             "usuarios_totales": 40,
             "usuarios_nuevos": 12,
+            "sesiones_interactivas": 33,
+            "duracion_interaccion_segundos": 1500.0,
         },
     ]
 
@@ -84,11 +94,17 @@ def test_obtener_metricas_por_pagina_mapea_filas_de_ga4():
             "rows": [
                 {
                     "dimensionValues": [{"value": "20260715"}, {"value": "/curso-emprendimiento"}],
-                    "metricValues": [{"value": "5"}, {"value": "8"}, {"value": "4"}, {"value": "2"}],
+                    "metricValues": [
+                        {"value": "5"}, {"value": "8"}, {"value": "4"}, {"value": "2"},
+                        {"value": "3"}, {"value": "210"},
+                    ],
                 },
                 {
                     "dimensionValues": [{"value": "20260715"}, {"value": "/"}],
-                    "metricValues": [{"value": "100"}, {"value": "120"}, {"value": "90"}, {"value": "30"}],
+                    "metricValues": [
+                        {"value": "100"}, {"value": "120"}, {"value": "90"}, {"value": "30"},
+                        {"value": "70"}, {"value": "5000"},
+                    ],
                 },
             ]
         },
@@ -107,6 +123,8 @@ def test_obtener_metricas_por_pagina_mapea_filas_de_ga4():
             "vistas_pagina": 8,
             "usuarios_totales": 4,
             "usuarios_nuevos": 2,
+            "sesiones_interactivas": 3,
+            "duracion_interaccion_segundos": 210.0,
         },
         {
             "fecha": datetime.date(2026, 7, 15),
@@ -115,6 +133,8 @@ def test_obtener_metricas_por_pagina_mapea_filas_de_ga4():
             "vistas_pagina": 120,
             "usuarios_totales": 90,
             "usuarios_nuevos": 30,
+            "sesiones_interactivas": 70,
+            "duracion_interaccion_segundos": 5000.0,
         },
     ]
 
@@ -197,4 +217,78 @@ def test_obtener_metricas_por_evento_mapea_filas_de_ga4():
     assert filas == [
         {"fecha": datetime.date(2026, 7, 15), "evento": "contact_link_click", "pagina": "/", "conteo": 7},
         {"fecha": datetime.date(2026, 7, 15), "evento": "page_view", "pagina": "/curso-x", "conteo": 320},
+    ]
+
+
+@responses.activate
+def test_obtener_metricas_por_pais_mapea_filas_de_ga4():
+    cliente = GA4Client("ruta/falsa.json", obtener_token_fn=_token_falso)
+    responses.add(
+        responses.POST,
+        f"{BASE}/properties/123456789:runReport",
+        json={
+            "rows": [
+                {
+                    "dimensionValues": [{"value": "20260715"}, {"value": "Bolivia"}, {"value": "/"}],
+                    "metricValues": [{"value": "61"}, {"value": "50"}],
+                },
+                {
+                    "dimensionValues": [{"value": "20260715"}, {"value": "United States"}, {"value": "/curso-x"}],
+                    "metricValues": [{"value": "3"}, {"value": "2"}],
+                },
+            ]
+        },
+        status=200,
+    )
+
+    filas = cliente.obtener_metricas_por_pais(
+        "123456789", datetime.date(2026, 7, 15), datetime.date(2026, 7, 15)
+    )
+
+    assert filas == [
+        {
+            "fecha": datetime.date(2026, 7, 15), "pais": "Bolivia", "pagina": "/",
+            "sesiones": 61, "usuarios_totales": 50,
+        },
+        {
+            "fecha": datetime.date(2026, 7, 15), "pais": "United States", "pagina": "/curso-x",
+            "sesiones": 3, "usuarios_totales": 2,
+        },
+    ]
+
+
+@responses.activate
+def test_obtener_metricas_por_dispositivo_mapea_filas_de_ga4():
+    cliente = GA4Client("ruta/falsa.json", obtener_token_fn=_token_falso)
+    responses.add(
+        responses.POST,
+        f"{BASE}/properties/123456789:runReport",
+        json={
+            "rows": [
+                {
+                    "dimensionValues": [{"value": "20260715"}, {"value": "mobile"}, {"value": "/"}],
+                    "metricValues": [{"value": "95"}, {"value": "80"}],
+                },
+                {
+                    "dimensionValues": [{"value": "20260715"}, {"value": "desktop"}, {"value": "/curso-x"}],
+                    "metricValues": [{"value": "5"}, {"value": "4"}],
+                },
+            ]
+        },
+        status=200,
+    )
+
+    filas = cliente.obtener_metricas_por_dispositivo(
+        "123456789", datetime.date(2026, 7, 15), datetime.date(2026, 7, 15)
+    )
+
+    assert filas == [
+        {
+            "fecha": datetime.date(2026, 7, 15), "dispositivo": "mobile", "pagina": "/",
+            "sesiones": 95, "usuarios_totales": 80,
+        },
+        {
+            "fecha": datetime.date(2026, 7, 15), "dispositivo": "desktop", "pagina": "/curso-x",
+            "sesiones": 5, "usuarios_totales": 4,
+        },
     ]

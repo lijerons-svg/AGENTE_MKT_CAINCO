@@ -153,6 +153,8 @@ CREATE TABLE IF NOT EXISTS ga4_metricas_diarias (
     sesiones INTEGER NOT NULL DEFAULT 0,
     usuarios_totales INTEGER NOT NULL DEFAULT 0,
     usuarios_nuevos INTEGER NOT NULL DEFAULT 0,
+    sesiones_interactivas INTEGER NOT NULL DEFAULT 0,
+    duracion_interaccion_segundos REAL NOT NULL DEFAULT 0,
     creado_en TEXT NOT NULL DEFAULT (datetime('now')),
     actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -168,6 +170,8 @@ CREATE TABLE IF NOT EXISTS ga4_metricas_paginas (
     vistas_pagina INTEGER NOT NULL DEFAULT 0,
     usuarios_totales INTEGER NOT NULL DEFAULT 0,
     usuarios_nuevos INTEGER NOT NULL DEFAULT 0,
+    sesiones_interactivas INTEGER NOT NULL DEFAULT 0,
+    duracion_interaccion_segundos REAL NOT NULL DEFAULT 0,
     creado_en TEXT NOT NULL DEFAULT (datetime('now')),
     actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -194,6 +198,34 @@ CREATE TABLE IF NOT EXISTS ga4_metricas_eventos (
     evento TEXT NOT NULL,
     pagina TEXT NOT NULL DEFAULT '',
     conteo INTEGER NOT NULL DEFAULT 0,
+    creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+    actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS ga4_metricas_paises (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL UNIQUE,
+    unidad TEXT NOT NULL,
+    property_id TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    pais TEXT NOT NULL,
+    pagina TEXT NOT NULL DEFAULT '',
+    sesiones INTEGER NOT NULL DEFAULT 0,
+    usuarios_totales INTEGER NOT NULL DEFAULT 0,
+    creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+    actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS ga4_metricas_dispositivos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL UNIQUE,
+    unidad TEXT NOT NULL,
+    property_id TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    dispositivo TEXT NOT NULL,
+    pagina TEXT NOT NULL DEFAULT '',
+    sesiones INTEGER NOT NULL DEFAULT 0,
+    usuarios_totales INTEGER NOT NULL DEFAULT 0,
     creado_en TEXT NOT NULL DEFAULT (datetime('now')),
     actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );

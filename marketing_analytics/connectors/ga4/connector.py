@@ -21,21 +21,27 @@ from marketing_analytics.connectors.ga4.client import GA4Client
 from marketing_analytics.connectors.ga4.mapper import (
     mapear_fila,
     mapear_fila_canal,
+    mapear_fila_dispositivo,
     mapear_fila_evento,
     mapear_fila_pagina,
+    mapear_fila_pais,
 )
 from marketing_analytics.database.repository import (
     ResultadoUpsert,
     upsert_ga4_metricas_canales,
     upsert_ga4_metricas_diarias,
+    upsert_ga4_metricas_dispositivos,
     upsert_ga4_metricas_eventos,
     upsert_ga4_metricas_paginas,
+    upsert_ga4_metricas_paises,
 )
 from marketing_analytics.models.records import (
     GA4MetricaCanal,
     GA4MetricaDiaria,
+    GA4MetricaDispositivo,
     GA4MetricaEvento,
     GA4MetricaPagina,
+    GA4MetricaPais,
 )
 
 logger = logging.getLogger(__name__)
@@ -47,6 +53,8 @@ class GA4FetchResult:
     metricas_paginas: list[GA4MetricaPagina] = field(default_factory=list)
     metricas_canales: list[GA4MetricaCanal] = field(default_factory=list)
     metricas_eventos: list[GA4MetricaEvento] = field(default_factory=list)
+    metricas_paises: list[GA4MetricaPais] = field(default_factory=list)
+    metricas_dispositivos: list[GA4MetricaDispositivo] = field(default_factory=list)
 
 
 class GA4Connector(BaseConnector):
@@ -94,6 +102,20 @@ class GA4Connector(BaseConnector):
                 resultado.metricas_eventos.extend(
                     mapear_fila_evento(propiedad, fila) for fila in filas_eventos
                 )
+
+                filas_paises = self._client.obtener_metricas_por_pais(
+                    propiedad.property_id, desde, hasta
+                )
+                resultado.metricas_paises.extend(
+                    mapear_fila_pais(propiedad, fila) for fila in filas_paises
+                )
+
+                filas_dispositivos = self._client.obtener_metricas_por_dispositivo(
+                    propiedad.property_id, desde, hasta
+                )
+                resultado.metricas_dispositivos.extend(
+                    mapear_fila_dispositivo(propiedad, fila) for fila in filas_dispositivos
+                )
             except Exception as error:
                 logger.warning(
                     "Propiedad GA4 '%s' (%s) falló, se sigue con el resto: %s",
@@ -117,4 +139,6 @@ class GA4Connector(BaseConnector):
         resultado += upsert_ga4_metricas_paginas(conn, datos.metricas_paginas)
         resultado += upsert_ga4_metricas_canales(conn, datos.metricas_canales)
         resultado += upsert_ga4_metricas_eventos(conn, datos.metricas_eventos)
+        resultado += upsert_ga4_metricas_paises(conn, datos.metricas_paises)
+        resultado += upsert_ga4_metricas_dispositivos(conn, datos.metricas_dispositivos)
         return resultado

@@ -239,6 +239,13 @@ class GA4MetricaDiaria(BaseModel):
     sesiones: int = 0
     usuarios_totales: int = 0
     usuarios_nuevos: int = 0
+    # Crudos y sumables (no el porcentaje/promedio ya calculado) para poder
+    # derivar tasa de participación y duración de sesión promedio en
+    # cualquier agregación (ej. varios días, o filtrado por página) sin que
+    # el resultado quede mal — promediar promedios ya hechos da un número
+    # incorrecto si los días tienen distinta cantidad de sesiones.
+    sesiones_interactivas: int = 0
+    duracion_interaccion_segundos: float = 0.0
 
     @property
     def uid(self) -> str:
@@ -261,6 +268,8 @@ class GA4MetricaPagina(BaseModel):
     vistas_pagina: int = 0
     usuarios_totales: int = 0
     usuarios_nuevos: int = 0
+    sesiones_interactivas: int = 0
+    duracion_interaccion_segundos: float = 0.0
 
     @property
     def uid(self) -> str:
@@ -305,6 +314,45 @@ class GA4MetricaEvento(BaseModel):
     @property
     def uid(self) -> str:
         return f"{self.fuente}|{self.property_id}|{self.fecha.isoformat()}|{self.evento}|{self.pagina}"
+
+
+class GA4MetricaPais(BaseModel):
+    """Un día de tráfico de UN país puntual (de dónde vienen las visitas)
+    dentro de una propiedad. Incluye la página para poder ver de dónde
+    viene el tráfico de UNA landing puntual, no solo del sitio entero."""
+
+    fuente: str = Field(default="ga4_pais", frozen=True)
+    unidad: str
+    property_id: str
+    fecha: datetime.date
+    pais: str
+    pagina: str
+    sesiones: int = 0
+    usuarios_totales: int = 0
+
+    @property
+    def uid(self) -> str:
+        return f"{self.fuente}|{self.property_id}|{self.fecha.isoformat()}|{self.pais}|{self.pagina}"
+
+
+class GA4MetricaDispositivo(BaseModel):
+    """Un día de tráfico de UN tipo de dispositivo puntual (mobile/desktop/
+    tablet, tal como lo agrupa GA4) dentro de una propiedad. Incluye la
+    página para poder ver el desglose de dispositivo de UNA landing
+    puntual, no solo del sitio entero."""
+
+    fuente: str = Field(default="ga4_dispositivo", frozen=True)
+    unidad: str
+    property_id: str
+    fecha: datetime.date
+    dispositivo: str
+    pagina: str
+    sesiones: int = 0
+    usuarios_totales: int = 0
+
+    @property
+    def uid(self) -> str:
+        return f"{self.fuente}|{self.property_id}|{self.fecha.isoformat()}|{self.dispositivo}|{self.pagina}"
 
 
 class EjecucionLog(BaseModel):

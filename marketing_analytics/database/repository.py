@@ -14,8 +14,10 @@ from marketing_analytics.models.records import (
     ControlPerfilMensual,
     GA4MetricaCanal,
     GA4MetricaDiaria,
+    GA4MetricaDispositivo,
     GA4MetricaEvento,
     GA4MetricaPagina,
+    GA4MetricaPais,
     LinkedInOrganicoPost,
     MailchimpCampana,
     MailchimpEnlaceWhatsapp,
@@ -259,6 +261,8 @@ def upsert_ga4_metricas_diarias(
             "sesiones": r.sesiones,
             "usuarios_totales": r.usuarios_totales,
             "usuarios_nuevos": r.usuarios_nuevos,
+            "sesiones_interactivas": r.sesiones_interactivas,
+            "duracion_interaccion_segundos": r.duracion_interaccion_segundos,
         }
         tipo = _upsert_por_uid(conn, "ga4_metricas_diarias", r.uid, campos)
         _registrar(resultado, tipo)
@@ -280,6 +284,8 @@ def upsert_ga4_metricas_paginas(
             "vistas_pagina": r.vistas_pagina,
             "usuarios_totales": r.usuarios_totales,
             "usuarios_nuevos": r.usuarios_nuevos,
+            "sesiones_interactivas": r.sesiones_interactivas,
+            "duracion_interaccion_segundos": r.duracion_interaccion_segundos,
         }
         tipo = _upsert_por_uid(conn, "ga4_metricas_paginas", r.uid, campos)
         _registrar(resultado, tipo)
@@ -320,6 +326,46 @@ def upsert_ga4_metricas_eventos(
             "conteo": r.conteo,
         }
         tipo = _upsert_por_uid(conn, "ga4_metricas_eventos", r.uid, campos)
+        _registrar(resultado, tipo)
+    conn.commit()
+    return resultado
+
+
+def upsert_ga4_metricas_paises(
+    conn: sqlite3.Connection, registros: list[GA4MetricaPais]
+) -> ResultadoUpsert:
+    resultado = ResultadoUpsert()
+    for r in registros:
+        campos = {
+            "unidad": r.unidad,
+            "property_id": r.property_id,
+            "fecha": r.fecha.isoformat(),
+            "pais": r.pais,
+            "pagina": r.pagina,
+            "sesiones": r.sesiones,
+            "usuarios_totales": r.usuarios_totales,
+        }
+        tipo = _upsert_por_uid(conn, "ga4_metricas_paises", r.uid, campos)
+        _registrar(resultado, tipo)
+    conn.commit()
+    return resultado
+
+
+def upsert_ga4_metricas_dispositivos(
+    conn: sqlite3.Connection, registros: list[GA4MetricaDispositivo]
+) -> ResultadoUpsert:
+    resultado = ResultadoUpsert()
+    for r in registros:
+        campos = {
+            "unidad": r.unidad,
+            "property_id": r.property_id,
+            "fecha": r.fecha.isoformat(),
+            "dispositivo": r.dispositivo,
+            "pagina": r.pagina,
+            "sesiones": r.sesiones,
+            "usuarios_totales": r.usuarios_totales,
+        }
+        tipo = _upsert_por_uid(conn, "ga4_metricas_dispositivos", r.uid, campos)
         _registrar(resultado, tipo)
     conn.commit()
     return resultado

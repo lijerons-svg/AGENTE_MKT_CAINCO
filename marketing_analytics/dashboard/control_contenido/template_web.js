@@ -1,5 +1,5 @@
 /* ---------- WEB (Google Analytics 4) ----------
-   Lee DATA.ga4 (diarias/paginas/canales/eventos — ver
+   Lee DATA.ga4 (diarias/paginas/canales/eventos/paises/dispositivos — ver
    data_builder.py:_construir_datos_ga4). "Unidad" acá es un sitio/propiedad
    (ej. "CAINCO Sitio Principal"), no un perfil de Facebook/Instagram, así
    que los filtros son propios de este tab (no comparten estado con
@@ -83,6 +83,18 @@ function webEventosFiltrados() {
   return webFiltrarPagina(porPeriodo).filter((f) => WEB_EVENTOS_CTA.includes(f.evento));
 }
 
+function webPaisesFiltrados() {
+  const porUnidad = webFiltrarUnidad(DATA.ga4.paises || []);
+  const porPeriodo = filtrarPorAnioMes(porUnidad, 'fecha', estado.aniosWeb, estado.mesesWeb);
+  return webFiltrarPagina(porPeriodo);
+}
+
+function webDispositivosFiltrados() {
+  const porUnidad = webFiltrarUnidad(DATA.ga4.dispositivos || []);
+  const porPeriodo = filtrarPorAnioMes(porUnidad, 'fecha', estado.aniosWeb, estado.mesesWeb);
+  return webFiltrarPagina(porPeriodo);
+}
+
 function renderFiltrosWeb() {
   renderChips('chips-unidad-web', webValoresUnidad(), estado.unidadesWeb, () => renderWeb());
   const todasLasFilas = DATA.ga4.diarias || [];
@@ -152,6 +164,16 @@ function renderSugerenciasPaginaWeb(filtro) {
   panel.classList.add('visible');
 }
 
+/* mm:ss, igual al formato que usa WordPress Site Kit (ej. "1min 25s") —
+   solo para que la cifra se lea parecido, no es un dato que venga así de
+   GA4 (ver duracion_interaccion_segundos en GA4MetricaDiaria/Pagina). */
+function webFmtDuracion(segundos) {
+  const total = Math.round(segundos);
+  const min = Math.floor(total / 60);
+  const seg = total % 60;
+  return min > 0 ? `${min}min ${seg}s` : `${seg}s`;
+}
+
 function renderKpisWeb(diarias, paginas, eventos) {
   const cont = document.getElementById('kpis-web');
   if (!cont) return;
@@ -163,9 +185,21 @@ function renderKpisWeb(diarias, paginas, eventos) {
   const paginaSeleccionada = estado.paginaWeb ? paginas.filter((f) => f.pagina === estado.paginaWeb) : null;
   const fuente = paginaSeleccionada || diarias;
 
-  kpi(cont, 'Sesiones', fmtNum.format(sum(fuente, 'sesiones')));
+  const sesionesTotales = sum(fuente, 'sesiones');
+  const sesionesInteractivas = sum(fuente, 'sesiones_interactivas');
+  const duracionTotal = sum(fuente, 'duracion_interaccion_segundos');
+  const tasaParticipacion = sesionesTotales ? (sesionesInteractivas / sesionesTotales) * 100 : 0;
+  const duracionPromedio = sesionesTotales ? duracionTotal / sesionesTotales : 0;
+
+  kpi(cont, 'Sesiones', fmtNum.format(sesionesTotales));
   kpi(cont, 'Usuarios', fmtNum.format(sum(fuente, 'usuarios_totales')));
   kpi(cont, 'Usuarios nuevos', fmtNum.format(sum(fuente, 'usuarios_nuevos')));
+  kpi(cont, 'Tasa de participación', fmtDec.format(tasaParticipacion) + '%', {
+    info: 'Porcentaje de sesiones "de calidad": duraron 10 segundos o más, tuvieron una conversión, o vieron 2 o más páginas. Mismo dato que muestra Site Kit de WordPress.',
+  });
+  kpi(cont, 'Duración de sesión', webFmtDuracion(duracionPromedio), {
+    info: 'Tiempo promedio que la persona interactuó con el sitio por sesión.',
+  });
   kpi(cont, 'Vistas de página', fmtNum.format(sum(paginaSeleccionada || paginas, 'vistas_pagina')));
   // `eventos` ya viene filtrado por la página seleccionada (ver
   // webEventosFiltrados), así que esta suma también es solo de esa página.
@@ -261,6 +295,61 @@ function renderTablaWebEventos(eventos) {
   );
 }
 
+/* Mismos dos campos (nombre + % de sesiones) que muestran los widgets
+   "Visitantes por ubicaciones"/"por dispositivo" de WordPress Site Kit. */
+function webTablaDistribucion(contenedor, subtituloId, subtituloBase, filas, clave, etiquetaColumna, traducir) {
+  const subtitulo = document.getElementById(subtituloId);
+  if (subtitulo) {
+    subtitulo.textContent = estado.paginaWeb
+      ? `${subtituloBase}, solo para "${estado.paginaWeb}".`
+      : subtituloBase;
+  }
+
+  const acumulado = {};
+  let total = 0;
+  filas.forEach((f) => {
+    const valor = Number(f.sesiones) || 0;
+    acumulado[f[clave]] = (acumulado[f[clave]] || 0) + valor;
+    total += valor;
+  });
+  const datos = Object.entries(acumulado)
+    .map(([nombre, sesiones]) => ({
+      nombre: traducir ? traducir(nombre) : nombre,
+      sesiones,
+      porcentaje: total ? (sesiones / total) * 100 : 0,
+    }))
+    .sort((a, b) => b.sesiones - a.sesiones);
+
+  tablaInteractiva(
+    contenedor,
+    datos,
+    [
+      { clave: 'nombre', etiqueta: etiquetaColumna },
+      { clave: 'sesiones', etiqueta: 'Sesiones', tipo: 'num' },
+      { clave: 'porcentaje', etiqueta: '%', tipo: 'pct' },
+    ],
+    { ordenInicial: 'sesiones', dirInicial: 'desc', porPagina: 10 },
+  );
+}
+
+function renderTablaWebPaises(paises) {
+  webTablaDistribucion(
+    'tabla-web-paises', 'subtitulo-paises-web', 'País de origen de las sesiones.',
+    paises, 'pais', 'País',
+  );
+}
+
+function webDispositivoEs(dispositivo) {
+  return dispositivo ? dispositivo.charAt(0).toUpperCase() + dispositivo.slice(1) : dispositivo;
+}
+
+function renderTablaWebDispositivos(dispositivos) {
+  webTablaDistribucion(
+    'tabla-web-dispositivos', 'subtitulo-dispositivos-web', 'Tipo de dispositivo usado.',
+    dispositivos, 'dispositivo', 'Dispositivo', webDispositivoEs,
+  );
+}
+
 function renderWeb() {
   if (!DATA.ga4) return; // corridas viejas, antes de este tab, no traen la clave
   renderFiltrosWeb();
@@ -268,9 +357,13 @@ function renderWeb() {
   const paginas = webPaginasFiltradas();
   const canales = webCanalesFiltrados();
   const eventos = webEventosFiltrados();
+  const paises = webPaisesFiltrados();
+  const dispositivos = webDispositivosFiltrados();
 
   renderKpisWeb(diarias, paginas, eventos);
   renderChartWebEvolucion(diarias, paginas);
   renderChartWebCanales(canales);
   renderTablaWebEventos(eventos);
+  renderTablaWebPaises(paises);
+  renderTablaWebDispositivos(dispositivos);
 }

@@ -180,3 +180,71 @@ def test_dos_eventos_distintos_el_mismo_dia_no_colisionan(conn):
 
     filas = conn.execute("SELECT evento, conteo FROM ga4_metricas_eventos ORDER BY evento").fetchall()
     assert [(f["evento"], f["conteo"]) for f in filas] == [("btn_consultas", 2), ("contact_link_click", 7)]
+
+
+def _metrica_pais(
+    fecha=datetime.date(2026, 7, 1), pais="Bolivia", pagina="/", sesiones=61, property_id="476689307"
+):
+    from marketing_analytics.models.records import GA4MetricaPais
+
+    return GA4MetricaPais(
+        unidad="CAINCO Sitio Principal", property_id=property_id, fecha=fecha, pais=pais,
+        pagina=pagina, sesiones=sesiones, usuarios_totales=sesiones - 5,
+    )
+
+
+def test_metrica_pais_nueva_se_inserta(conn):
+    from marketing_analytics.database.repository import upsert_ga4_metricas_paises
+
+    resultado = upsert_ga4_metricas_paises(conn, [_metrica_pais()])
+
+    assert resultado.nuevos == 1
+    fila = conn.execute(
+        "SELECT * FROM ga4_metricas_paises WHERE uid = ?",
+        ("ga4_pais|476689307|2026-07-01|Bolivia|/",),
+    ).fetchone()
+    assert fila["sesiones"] == 61
+
+
+def test_dos_paises_distintos_el_mismo_dia_no_colisionan(conn):
+    from marketing_analytics.database.repository import upsert_ga4_metricas_paises
+
+    upsert_ga4_metricas_paises(conn, [_metrica_pais(pais="Bolivia", sesiones=61)])
+    upsert_ga4_metricas_paises(conn, [_metrica_pais(pais="United States", sesiones=3)])
+
+    filas = conn.execute("SELECT pais, sesiones FROM ga4_metricas_paises ORDER BY pais").fetchall()
+    assert [(f["pais"], f["sesiones"]) for f in filas] == [("Bolivia", 61), ("United States", 3)]
+
+
+def _metrica_dispositivo(
+    fecha=datetime.date(2026, 7, 1), dispositivo="mobile", pagina="/", sesiones=95, property_id="476689307"
+):
+    from marketing_analytics.models.records import GA4MetricaDispositivo
+
+    return GA4MetricaDispositivo(
+        unidad="CAINCO Sitio Principal", property_id=property_id, fecha=fecha, dispositivo=dispositivo,
+        pagina=pagina, sesiones=sesiones, usuarios_totales=sesiones - 10,
+    )
+
+
+def test_metrica_dispositivo_nueva_se_inserta(conn):
+    from marketing_analytics.database.repository import upsert_ga4_metricas_dispositivos
+
+    resultado = upsert_ga4_metricas_dispositivos(conn, [_metrica_dispositivo()])
+
+    assert resultado.nuevos == 1
+    fila = conn.execute(
+        "SELECT * FROM ga4_metricas_dispositivos WHERE uid = ?",
+        ("ga4_dispositivo|476689307|2026-07-01|mobile|/",),
+    ).fetchone()
+    assert fila["sesiones"] == 95
+
+
+def test_dos_dispositivos_distintos_el_mismo_dia_no_colisionan(conn):
+    from marketing_analytics.database.repository import upsert_ga4_metricas_dispositivos
+
+    upsert_ga4_metricas_dispositivos(conn, [_metrica_dispositivo(dispositivo="mobile", sesiones=95)])
+    upsert_ga4_metricas_dispositivos(conn, [_metrica_dispositivo(dispositivo="desktop", sesiones=5)])
+
+    filas = conn.execute("SELECT dispositivo, sesiones FROM ga4_metricas_dispositivos ORDER BY dispositivo").fetchall()
+    assert [(f["dispositivo"], f["sesiones"]) for f in filas] == [("desktop", 5), ("mobile", 95)]
