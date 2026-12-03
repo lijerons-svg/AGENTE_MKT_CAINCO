@@ -205,6 +205,30 @@ class GA4Config(BaseModel):
     propiedades: list[PropiedadGA4] = Field(default_factory=list)
 
 
+class CuentaGoogleAds(BaseModel):
+    """Una cuenta de Google Ads (una por unidad, igual que las propiedades
+    de GA4) — `unidad` debe coincidir con la que ya se usa en
+    meta.organico.perfiles para poder cruzar pauta de Google con redes
+    sociales de la misma marca."""
+
+    unidad: str
+    customer_id: str
+
+
+class GoogleAdsConfig(BaseModel):
+    """A diferencia de Meta/GA4, Google Ads no tiene un token de aplicación
+    permanente ni una cuenta de servicio: el acceso lo autoriza una persona
+    con permiso en la cuenta, una sola vez (ver
+    connectors/google_ads/obtener_refresh_token.py), y de ahí en más se
+    renueva solo con el refresh_token guardado en el .env."""
+
+    enabled: bool = False
+    # Cuenta administradora (MCC) desde la que se pide acceso a las cuentas
+    # de abajo — vacío si ninguna cuenta está bajo una MCC.
+    login_customer_id: str = ""
+    cuentas: list[CuentaGoogleAds] = Field(default_factory=list)
+
+
 class PerfilCompetidor(BaseModel):
     """Una página de Facebook de un competidor, para el reporte PPT.
 
@@ -238,5 +262,6 @@ class AppConfig(BaseModel):
     calendario: CalendarioConfig = Field(default_factory=CalendarioConfig)
     linkedin: LinkedInConfig = Field(default_factory=LinkedInConfig)
     ga4: GA4Config = Field(default_factory=GA4Config)
+    google_ads: GoogleAdsConfig = Field(default_factory=GoogleAdsConfig)
     competencia: CompetenciaConfig = Field(default_factory=CompetenciaConfig)
     reportes_pptx: ReportesPptxConfig = Field(default_factory=ReportesPptxConfig)

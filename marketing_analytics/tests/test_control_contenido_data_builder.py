@@ -13,6 +13,7 @@ from marketing_analytics.database.repository import (
     upsert_ga4_metricas_eventos,
     upsert_ga4_metricas_paginas,
     upsert_ga4_metricas_paises,
+    upsert_google_ads_metricas_campanas,
     upsert_mailchimp_campanas,
     upsert_mailchimp_enlaces_whatsapp,
     upsert_meta_ads,
@@ -27,6 +28,7 @@ from marketing_analytics.models.records import (
     GA4MetricaEvento,
     GA4MetricaPagina,
     GA4MetricaPais,
+    GoogleAdsMetricaCampana,
     MailchimpCampana,
     MailchimpEnlaceWhatsapp,
     MetaAdsRegistro,
@@ -344,3 +346,23 @@ def test_ga4_queda_global_con_sus_cuatro_desgloses(conn):
     assert datos["ga4"]["paises"][0]["pais"] == "Bolivia"
     assert len(datos["ga4"]["dispositivos"]) == 1
     assert datos["ga4"]["dispositivos"][0]["dispositivo"] == "mobile"
+
+
+def test_google_ads_queda_global(conn):
+    """Google Ads también queda a nivel raíz (no anidado en `unidades`):
+    sus "unidad" son cuentas de pauta paga de Google, un set propio que no
+    tiene por qué coincidir con las unidades de Meta/GA4."""
+    upsert_google_ads_metricas_campanas(
+        conn,
+        [GoogleAdsMetricaCampana(
+            unidad="Academy Cainco", customer_id="1234567890",
+            fecha=datetime.date(2026, 7, 1), campana_id="111", campana="Campaña A",
+            impresiones=1000, clics=50, costo=25.0, conversiones=3.5,
+        )],
+    )
+
+    datos = construir_datos_control_contenido(conn, _CONFIG)
+
+    assert len(datos["google_ads"]["campanas"]) == 1
+    assert datos["google_ads"]["campanas"][0]["campana"] == "Campaña A"
+    assert datos["google_ads"]["campanas"][0]["costo"] == 25.0

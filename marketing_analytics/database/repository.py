@@ -18,6 +18,7 @@ from marketing_analytics.models.records import (
     GA4MetricaEvento,
     GA4MetricaPagina,
     GA4MetricaPais,
+    GoogleAdsMetricaCampana,
     LinkedInOrganicoPost,
     MailchimpCampana,
     MailchimpEnlaceWhatsapp,
@@ -366,6 +367,28 @@ def upsert_ga4_metricas_dispositivos(
             "usuarios_totales": r.usuarios_totales,
         }
         tipo = _upsert_por_uid(conn, "ga4_metricas_dispositivos", r.uid, campos)
+        _registrar(resultado, tipo)
+    conn.commit()
+    return resultado
+
+
+def upsert_google_ads_metricas_campanas(
+    conn: sqlite3.Connection, registros: list[GoogleAdsMetricaCampana]
+) -> ResultadoUpsert:
+    resultado = ResultadoUpsert()
+    for r in registros:
+        campos = {
+            "unidad": r.unidad,
+            "customer_id": r.customer_id,
+            "fecha": r.fecha.isoformat(),
+            "campana_id": r.campana_id,
+            "campana": r.campana,
+            "impresiones": r.impresiones,
+            "clics": r.clics,
+            "costo": r.costo,
+            "conversiones": r.conversiones,
+        }
+        tipo = _upsert_por_uid(conn, "google_ads_metricas_campanas", r.uid, campos)
         _registrar(resultado, tipo)
     conn.commit()
     return resultado

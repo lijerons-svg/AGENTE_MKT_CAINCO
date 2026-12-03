@@ -31,6 +31,7 @@ _ARCHIVOS_JS = (
     "template_mailchimp.js",
     "template_roi.js",
     "template_web.js",
+    "template_googleads.js",
     "template_main.js",
 )
 

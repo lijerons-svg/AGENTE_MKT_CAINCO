@@ -44,6 +44,12 @@ const estado = {
   // páginas distintas, ni un chip por cada una ni tipear a mano son
   // prácticos para elegir una landing puntual).
   paginaWeb: null,
+  // Google Ads: "unidad" acá son cuentas de pauta paga (una por marca),
+  // día a día real como Web — mismo motivo para no compartir estado con
+  // ninguna otra pestaña.
+  unidadesGAds: new Set(),
+  aniosGAds: new Set(),
+  mesesGAds: new Set(),
 };
 
 /* Cualquier cambio en un filtro compartido repinta ambas pestañas que lo
@@ -857,4 +863,5 @@ function renderAll() {
   renderMailchimp();
   renderRoi();
   renderWeb();
+  renderGoogleAds();
 }

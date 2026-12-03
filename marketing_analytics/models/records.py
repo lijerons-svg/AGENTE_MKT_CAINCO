@@ -355,6 +355,28 @@ class GA4MetricaDispositivo(BaseModel):
         return f"{self.fuente}|{self.property_id}|{self.fecha.isoformat()}|{self.dispositivo}|{self.pagina}"
 
 
+class GoogleAdsMetricaCampana(BaseModel):
+    """Un día de tráfico pago de UNA campaña de Google Ads. `unidad` es la
+    unidad de negocio (ej. "Academy Cainco") a la que corresponde esa
+    cuenta — la misma unidad que usan los perfiles de Meta Orgánico/GA4,
+    para poder cruzar pauta de Google con el resto de cada marca."""
+
+    fuente: str = Field(default="google_ads", frozen=True)
+    unidad: str
+    customer_id: str
+    fecha: datetime.date
+    campana_id: str
+    campana: str
+    impresiones: int = 0
+    clics: int = 0
+    costo: float = 0.0
+    conversiones: float = 0.0
+
+    @property
+    def uid(self) -> str:
+        return f"{self.fuente}|{self.customer_id}|{self.fecha.isoformat()}|{self.campana_id}"
+
+
 class EjecucionLog(BaseModel):
     hora_inicio: datetime.datetime
     hora_fin: datetime.datetime | None = None

@@ -85,6 +85,18 @@ ga4:
     - unidad: "Marca X"  # debe coincidir con la unidad usada en meta.organico.perfiles
       property_id: "REEMPLAZAR"
 
+google_ads:
+  # Una cuenta por unidad. A diferencia de GA4, no hay cuenta de servicio:
+  # el acceso lo autoriza una persona con permiso en la cuenta, una sola
+  # vez (ver GOOGLE_ADS_* en .env.example y
+  # connectors/google_ads/obtener_refresh_token.py). El customer_id se ve
+  # arriba a la derecha en Google Ads (con o sin guiones, da igual).
+  enabled: false
+  login_customer_id: ""  # cuenta administradora (MCC), si las cuentas de abajo están bajo una
+  cuentas:
+    - unidad: "Marca X"  # debe coincidir con la unidad usada en meta.organico.perfiles
+      customer_id: "REEMPLAZAR"
+
 competencia:
   # Solo para el reporte PPT mensual (marketing_analytics.reports_pptx).
   # Solo Facebook: es la única red donde Meta expone públicamente

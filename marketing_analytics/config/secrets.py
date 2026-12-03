@@ -26,6 +26,13 @@ class Secrets(BaseModel):
     # se autentica con ese archivo entero, no con un token de una sola
     # línea, así que acá se guarda dónde está, nunca su contenido.
     google_service_account_json_path: str = ""
+    # Google Ads no tiene cuenta de servicio (ver GoogleAdsConfig): estos 4
+    # valores son los que deja el login único hecho con
+    # connectors/google_ads/obtener_refresh_token.py.
+    google_ads_developer_token: str = ""
+    google_ads_client_id: str = ""
+    google_ads_client_secret: str = ""
+    google_ads_refresh_token: str = ""
 
     @classmethod
     def from_env(cls) -> "Secrets":
@@ -37,4 +44,8 @@ class Secrets(BaseModel):
             sharepoint_client_secret=os.environ.get("SHAREPOINT_CLIENT_SECRET", ""),
             linkedin_access_token=os.environ.get("LINKEDIN_ACCESS_TOKEN", ""),
             google_service_account_json_path=os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON_PATH", ""),
+            google_ads_developer_token=os.environ.get("GOOGLE_ADS_DEVELOPER_TOKEN", ""),
+            google_ads_client_id=os.environ.get("GOOGLE_ADS_CLIENT_ID", ""),
+            google_ads_client_secret=os.environ.get("GOOGLE_ADS_CLIENT_SECRET", ""),
+            google_ads_refresh_token=os.environ.get("GOOGLE_ADS_REFRESH_TOKEN", ""),
         )

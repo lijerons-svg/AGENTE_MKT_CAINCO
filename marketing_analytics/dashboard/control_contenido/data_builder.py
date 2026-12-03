@@ -138,6 +138,7 @@ def construir_datos_control_contenido(
         "mailchimp": mailchimp,
         "roi_eventos": roi_eventos,
         "ga4": _construir_datos_ga4(conn),
+        "google_ads": _construir_datos_google_ads(conn),
     }
 
 
@@ -194,6 +195,23 @@ def _construir_datos_ga4(conn: sqlite3.Connection) -> dict:
             """
             SELECT unidad, property_id, fecha, dispositivo, pagina, sesiones, usuarios_totales
             FROM ga4_metricas_dispositivos ORDER BY fecha
+            """,
+        ),
+    }
+
+
+def _construir_datos_google_ads(conn: sqlite3.Connection) -> dict:
+    """Google Ads queda global igual que GA4: sus "unidad" son cuentas de
+    pauta paga de Google (una por marca), un set propio que no tiene por
+    qué coincidir con las unidades de Meta/GA4 aunque en la práctica se
+    nombren igual."""
+    return {
+        "campanas": _filas_a_dicts(
+            conn,
+            """
+            SELECT unidad, customer_id, fecha, campana_id, campana,
+                   impresiones, clics, costo, conversiones
+            FROM google_ads_metricas_campanas ORDER BY fecha
             """,
         ),
     }

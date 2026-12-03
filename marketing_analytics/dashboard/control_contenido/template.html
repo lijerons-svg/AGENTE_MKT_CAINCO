@@ -28,6 +28,7 @@ __CSS_CONTROL_CONTENIDO__
     <button class="tab-btn" data-tab="mailchimp" type="button">Mailchimp</button>
     <button class="tab-btn" data-tab="roi" type="button">ROI</button>
     <button class="tab-btn" data-tab="web" type="button">Web</button>
+    <button class="tab-btn" data-tab="gads" type="button">Google Ads</button>
   </div>
 </div>
 
@@ -354,6 +355,43 @@ __CSS_CONTROL_CONTENIDO__
           <div id="tabla-web-dispositivos"></div>
         </section>
       </div>
+    </div>
+  </section>
+
+  <section class="tab-panel" id="tab-gads" data-titulo-impresion="Google Ads">
+    <div class="barra-filtros">
+      <div class="grupo-filtro">
+        <label>Cuenta</label>
+        <div class="chips-filtro" id="chips-unidad-gads"></div>
+      </div>
+      <div class="grupo-filtro">
+        <label>Año</label>
+        <div id="drop-anio-gads"></div>
+      </div>
+      <div class="grupo-filtro">
+        <label>Mes</label>
+        <div id="drop-mes-gads"></div>
+      </div>
+    </div>
+
+    <div class="seccion">
+      <div class="seccion-cabecera">
+        <h2>Pauta en Google Ads</h2>
+        <p>Impresiones, clics e inversión por campaña, directo de Google Ads.</p>
+      </div>
+      <div class="kpis" id="kpis-gads"></div>
+
+      <section class="panel">
+        <h2>Inversión por día</h2>
+        <p class="subtitulo">Por día, dentro del período filtrado.</p>
+        <div id="chart-gads-evolucion" class="grafico-alto"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Campañas</h2>
+        <p class="subtitulo">Desglose por campaña del período filtrado.</p>
+        <div id="tabla-gads-campanas"></div>
+      </section>
     </div>
   </section>
 

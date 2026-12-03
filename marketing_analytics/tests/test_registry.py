@@ -7,6 +7,7 @@ from marketing_analytics.connectors.calendario_sharepoint.connector import (
 )
 from marketing_analytics.connectors.control_perfiles.connector import ControlPerfilesConnector
 from marketing_analytics.connectors.ga4.connector import GA4Connector
+from marketing_analytics.connectors.google_ads.connector import GoogleAdsConnector
 from marketing_analytics.connectors.linkedin.connector import LinkedInConnector
 from marketing_analytics.connectors.mailchimp.connector import MailchimpConnector
 from marketing_analytics.connectors.meta_ads.connector import MetaAdsConnector
@@ -198,4 +199,34 @@ def test_ga4_habilitado_sin_credenciales_lanza_error_claro():
     config = AppConfig.model_validate(_CONFIG_GA4)
 
     with pytest.raises(RuntimeError, match="GOOGLE_SERVICE_ACCOUNT_JSON_PATH"):
+        construir_conectores_activos(config, Secrets())
+
+
+_CONFIG_GOOGLE_ADS = {
+    "mailchimp": {"server_prefix": "us21", "enabled": False},
+    "google_ads": {
+        "enabled": True,
+        "cuentas": [{"unidad": "Academy Cainco", "customer_id": "1234567890"}],
+    },
+}
+
+
+def test_registry_incluye_google_ads_solo_si_esta_habilitado():
+    config = AppConfig.model_validate(_CONFIG_GOOGLE_ADS)
+    secrets = Secrets(
+        google_ads_developer_token="dev-token",
+        google_ads_client_id="client-id",
+        google_ads_client_secret="client-secret",
+        google_ads_refresh_token="refresh-token",
+    )
+
+    conectores = construir_conectores_activos(config, secrets)
+
+    assert any(isinstance(c, GoogleAdsConnector) for c in conectores)
+
+
+def test_google_ads_habilitado_sin_credenciales_lanza_error_claro():
+    config = AppConfig.model_validate(_CONFIG_GOOGLE_ADS)
+
+    with pytest.raises(RuntimeError, match="GOOGLE_ADS_DEVELOPER_TOKEN"):
         construir_conectores_activos(config, Secrets())

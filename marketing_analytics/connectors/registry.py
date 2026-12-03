@@ -14,6 +14,7 @@ from marketing_analytics.connectors.calendario_sharepoint.connector import (
 )
 from marketing_analytics.connectors.control_perfiles.connector import ControlPerfilesConnector
 from marketing_analytics.connectors.ga4.connector import GA4Connector
+from marketing_analytics.connectors.google_ads.connector import GoogleAdsConnector
 from marketing_analytics.connectors.linkedin.connector import LinkedInConnector
 from marketing_analytics.connectors.mailchimp.connector import MailchimpConnector
 from marketing_analytics.connectors.meta_ads.connector import MetaAdsConnector
@@ -103,5 +104,33 @@ def construir_conectores_activos(config: AppConfig, secrets: Secrets) -> list[Ba
                 "GOOGLE_SERVICE_ACCOUNT_JSON_PATH en el .env."
             )
         conectores.append(GA4Connector(config.ga4, secrets.google_service_account_json_path))
+
+    if config.google_ads.enabled:
+        faltantes = [
+            nombre
+            for nombre, valor in (
+                ("GOOGLE_ADS_DEVELOPER_TOKEN", secrets.google_ads_developer_token),
+                ("GOOGLE_ADS_CLIENT_ID", secrets.google_ads_client_id),
+                ("GOOGLE_ADS_CLIENT_SECRET", secrets.google_ads_client_secret),
+                ("GOOGLE_ADS_REFRESH_TOKEN", secrets.google_ads_refresh_token),
+            )
+            if not valor
+        ]
+        if faltantes:
+            raise RuntimeError(
+                "config.yaml tiene google_ads.enabled: true, pero falta(n) "
+                f"{', '.join(faltantes)} en el .env — correr python -m "
+                "marketing_analytics.connectors.google_ads.obtener_refresh_token si falta "
+                "el refresh token."
+            )
+        conectores.append(
+            GoogleAdsConnector(
+                config.google_ads,
+                secrets.google_ads_client_id,
+                secrets.google_ads_client_secret,
+                secrets.google_ads_refresh_token,
+                secrets.google_ads_developer_token,
+            )
+        )
 
     return conectores

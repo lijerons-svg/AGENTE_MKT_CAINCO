@@ -230,6 +230,22 @@ CREATE TABLE IF NOT EXISTS ga4_metricas_dispositivos (
     actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS google_ads_metricas_campanas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL UNIQUE,
+    unidad TEXT NOT NULL,
+    customer_id TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    campana_id TEXT NOT NULL,
+    campana TEXT NOT NULL,
+    impresiones INTEGER NOT NULL DEFAULT 0,
+    clics INTEGER NOT NULL DEFAULT 0,
+    costo REAL NOT NULL DEFAULT 0,
+    conversiones REAL NOT NULL DEFAULT 0,
+    creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+    actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS configuracion (
     clave TEXT PRIMARY KEY,
     valor TEXT NOT NULL,
