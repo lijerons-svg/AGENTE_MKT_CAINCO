@@ -34,7 +34,7 @@ class GoogleAdsClient:
         client_id: str,
         client_secret: str,
         refresh_token: str,
-        developer_token: str,
+        developer_token: str = "",
         login_customer_id: str = "",
         obtener_token_fn: Callable[[str, str, str], str] = obtener_token,
     ):
@@ -55,9 +55,12 @@ class GoogleAdsClient:
         token = self._obtener_token_fn(self._client_id, self._client_secret, self._refresh_token)
         headers = {
             "Authorization": f"Bearer {token}",
-            "developer-token": self._developer_token,
             "Content-Type": "application/json",
         }
+        # Opcional: Google retiró los developer tokens en septiembre de 2026;
+        # el permiso ahora lo da el proyecto de Google Cloud del OAuth client.
+        if self._developer_token:
+            headers["developer-token"] = self._developer_token
         if self._login_customer_id:
             headers["login-customer-id"] = self._login_customer_id
         return headers
@@ -79,7 +82,8 @@ class GoogleAdsClient:
         filas: list[dict] = []
         page_token: str | None = None
         while True:
-            body: dict = {"query": query, "pageSize": 10000}
+            # Sin pageSize: la API usa páginas fijas y rechaza el parámetro.
+            body: dict = {"query": query}
             if page_token:
                 body["pageToken"] = page_token
 

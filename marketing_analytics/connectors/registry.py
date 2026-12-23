@@ -109,7 +109,6 @@ def construir_conectores_activos(config: AppConfig, secrets: Secrets) -> list[Ba
         faltantes = [
             nombre
             for nombre, valor in (
-                ("GOOGLE_ADS_DEVELOPER_TOKEN", secrets.google_ads_developer_token),
                 ("GOOGLE_ADS_CLIENT_ID", secrets.google_ads_client_id),
                 ("GOOGLE_ADS_CLIENT_SECRET", secrets.google_ads_client_secret),
                 ("GOOGLE_ADS_REFRESH_TOKEN", secrets.google_ads_refresh_token),

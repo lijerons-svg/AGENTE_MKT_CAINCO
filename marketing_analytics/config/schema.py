@@ -213,6 +213,8 @@ class CuentaGoogleAds(BaseModel):
 
     unidad: str
     customer_id: str
+    # Moneda en la que factura la cuenta (se muestra en el dashboard).
+    moneda: str = Field(default="BOB", min_length=3, max_length=3)
 
 
 class GoogleAdsConfig(BaseModel):
@@ -226,6 +228,10 @@ class GoogleAdsConfig(BaseModel):
     # Cuenta administradora (MCC) desde la que se pide acceso a las cuentas
     # de abajo — vacío si ninguna cuenta está bajo una MCC.
     login_customer_id: str = ""
+    # Si se completa, cada corrida trae desde esta fecha en vez de solo lo
+    # nuevo: son pocas filas, completa el historial al activar el conector y
+    # recoge las conversiones que Google atribuye días después del clic.
+    historico_desde: date | None = None
     cuentas: list[CuentaGoogleAds] = Field(default_factory=list)
 
 

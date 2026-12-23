@@ -48,6 +48,12 @@ from marketing_analytics.services.rango_fechas import resolver_rango_automatico
 )
 def main(config_path: str, env_path: str | None, desde_str: str | None, hasta_str: str | None) -> None:
     """Ejecuta: extracción -> deduplicación -> base histórica -> reportes."""
+    # Caso real: la tarea programada de Windows redirige la salida a un
+    # archivo, Python usa cp1252 y el primer "→" tiraba la corrida entera.
+    for salida in (sys.stdout, sys.stderr):
+        if hasattr(salida, "reconfigure"):
+            salida.reconfigure(errors="replace")
+
     try:
         config = load_config(config_path)
         secrets = load_secrets(env_path)

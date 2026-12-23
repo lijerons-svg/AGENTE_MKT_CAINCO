@@ -228,5 +228,5 @@ def test_registry_incluye_google_ads_solo_si_esta_habilitado():
 def test_google_ads_habilitado_sin_credenciales_lanza_error_claro():
     config = AppConfig.model_validate(_CONFIG_GOOGLE_ADS)
 
-    with pytest.raises(RuntimeError, match="GOOGLE_ADS_DEVELOPER_TOKEN"):
+    with pytest.raises(RuntimeError, match="GOOGLE_ADS_CLIENT_ID"):
         construir_conectores_activos(config, Secrets())

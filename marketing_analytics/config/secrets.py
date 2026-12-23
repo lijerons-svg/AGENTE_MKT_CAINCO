@@ -9,9 +9,27 @@ están activas en config.yaml.
 """
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 
 from pydantic import BaseModel
+
+
+def _autorizacion_google_ads() -> dict:
+    """Autorización ya guardada en esta PC por el conector de Google Ads de
+    Claude Desktop. Se usa solo si el .env no trae las credenciales: así hay
+    un único lugar donde autorizar, y el secreto no se copia a otro archivo."""
+    ruta = os.environ.get("GOOGLE_ADS_AUTORIZACION_JSON_PATH", "")
+    if not ruta and os.environ.get("LOCALAPPDATA"):
+        ruta = str(Path(os.environ["LOCALAPPDATA"]) / "google-ads-mcp" / "autorizacion.json")
+    if not ruta:
+        return {}
+    try:
+        datos = json.loads(Path(ruta).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return datos if isinstance(datos, dict) else {}
 
 
 class Secrets(BaseModel):
@@ -26,9 +44,10 @@ class Secrets(BaseModel):
     # se autentica con ese archivo entero, no con un token de una sola
     # línea, así que acá se guarda dónde está, nunca su contenido.
     google_service_account_json_path: str = ""
-    # Google Ads no tiene cuenta de servicio (ver GoogleAdsConfig): estos 4
-    # valores son los que deja el login único hecho con
-    # connectors/google_ads/obtener_refresh_token.py.
+    # Google Ads no tiene cuenta de servicio (ver GoogleAdsConfig): estos
+    # valores salen del .env (connectors/google_ads/obtener_refresh_token.py)
+    # o, si faltan ahí, de la autorización del conector de Claude Desktop.
+    # El developer token es opcional desde septiembre de 2026.
     google_ads_developer_token: str = ""
     google_ads_client_id: str = ""
     google_ads_client_secret: str = ""
@@ -36,6 +55,17 @@ class Secrets(BaseModel):
 
     @classmethod
     def from_env(cls) -> "Secrets":
+        ads = {
+            "client_id": os.environ.get("GOOGLE_ADS_CLIENT_ID", ""),
+            "client_secret": os.environ.get("GOOGLE_ADS_CLIENT_SECRET", ""),
+            "refresh_token": os.environ.get("GOOGLE_ADS_REFRESH_TOKEN", ""),
+        }
+        if not all(ads.values()):
+            # Las tres van juntas: un refresh_token solo sirve con el OAuth
+            # client que lo generó, así que nunca se mezclan los dos orígenes.
+            guardada = _autorizacion_google_ads()
+            if all(guardada.get(clave) for clave in ads):
+                ads = {clave: guardada[clave] for clave in ads}
         return cls(
             meta_system_user_token=os.environ.get("META_SYSTEM_USER_TOKEN", ""),
             mailchimp_api_key=os.environ.get("MAILCHIMP_API_KEY", ""),
@@ -45,7 +75,7 @@ class Secrets(BaseModel):
             linkedin_access_token=os.environ.get("LINKEDIN_ACCESS_TOKEN", ""),
             google_service_account_json_path=os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON_PATH", ""),
             google_ads_developer_token=os.environ.get("GOOGLE_ADS_DEVELOPER_TOKEN", ""),
-            google_ads_client_id=os.environ.get("GOOGLE_ADS_CLIENT_ID", ""),
-            google_ads_client_secret=os.environ.get("GOOGLE_ADS_CLIENT_SECRET", ""),
-            google_ads_refresh_token=os.environ.get("GOOGLE_ADS_REFRESH_TOKEN", ""),
+            google_ads_client_id=ads["client_id"],
+            google_ads_client_secret=ads["client_secret"],
+            google_ads_refresh_token=ads["refresh_token"],
         )

@@ -57,6 +57,8 @@ class GoogleAdsConnector(BaseConnector):
     def fetch(self, desde: datetime.date, hasta: datetime.date) -> GoogleAdsFetchResult:
         resultado = GoogleAdsFetchResult()
         fallidas: list[str] = []
+        if self._config.historico_desde:
+            desde = min(desde, self._config.historico_desde)
 
         for cuenta in self._config.cuentas:
             try:

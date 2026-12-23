@@ -29,3 +29,5 @@ def _entorno_de_secretos_limpio(monkeypatch):
     monkeypatch.delenv("GOOGLE_ADS_CLIENT_ID", raising=False)
     monkeypatch.delenv("GOOGLE_ADS_CLIENT_SECRET", raising=False)
     monkeypatch.delenv("GOOGLE_ADS_REFRESH_TOKEN", raising=False)
+    monkeypatch.delenv("GOOGLE_ADS_AUTORIZACION_JSON_PATH", raising=False)
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)

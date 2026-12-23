@@ -20,3 +20,10 @@ marketing_analytics/database/*.db
 marketing_analytics/output/
 marketing_analytics/secrets/
 marketing_analytics/*service-account*.json
+
+# claves, config y datos locales en la raíz (el repo es público)
+/.env
+/config.yaml
+/secrets/
+/database/
+/automatizacion.log

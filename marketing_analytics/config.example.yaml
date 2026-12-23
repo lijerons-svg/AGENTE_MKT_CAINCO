@@ -92,10 +92,12 @@ google_ads:
   # connectors/google_ads/obtener_refresh_token.py). El customer_id se ve
   # arriba a la derecha en Google Ads (con o sin guiones, da igual).
   enabled: false
+  historico_desde: 2026-01-01  # opcional: trae siempre desde esta fecha
   login_customer_id: ""  # cuenta administradora (MCC), si las cuentas de abajo están bajo una
   cuentas:
     - unidad: "Marca X"  # debe coincidir con la unidad usada en meta.organico.perfiles
       customer_id: "REEMPLAZAR"
+      moneda: "BOB"
 
 competencia:
   # Solo para el reporte PPT mensual (marketing_analytics.reports_pptx).

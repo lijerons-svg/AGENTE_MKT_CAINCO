@@ -138,7 +138,7 @@ def construir_datos_control_contenido(
         "mailchimp": mailchimp,
         "roi_eventos": roi_eventos,
         "ga4": _construir_datos_ga4(conn),
-        "google_ads": _construir_datos_google_ads(conn),
+        "google_ads": _construir_datos_google_ads(conn, config),
     }
 
 
@@ -200,21 +200,23 @@ def _construir_datos_ga4(conn: sqlite3.Connection) -> dict:
     }
 
 
-def _construir_datos_google_ads(conn: sqlite3.Connection) -> dict:
+def _construir_datos_google_ads(conn: sqlite3.Connection, config: AppConfig) -> dict:
     """Google Ads queda global igual que GA4: sus "unidad" son cuentas de
     pauta paga de Google (una por marca), un set propio que no tiene por
     qué coincidir con las unidades de Meta/GA4 aunque en la práctica se
     nombren igual."""
-    return {
-        "campanas": _filas_a_dicts(
-            conn,
-            """
-            SELECT unidad, customer_id, fecha, campana_id, campana,
-                   impresiones, clics, costo, conversiones
-            FROM google_ads_metricas_campanas ORDER BY fecha
-            """,
-        ),
-    }
+    moneda_por_cuenta = {c.customer_id: c.moneda for c in config.google_ads.cuentas}
+    campanas = _filas_a_dicts(
+        conn,
+        """
+        SELECT unidad, customer_id, fecha, campana_id, campana,
+               impresiones, clics, costo, conversiones
+        FROM google_ads_metricas_campanas ORDER BY fecha
+        """,
+    )
+    for fila in campanas:
+        fila["moneda"] = moneda_por_cuenta.get(fila["customer_id"], "BOB")
+    return {"campanas": campanas}
 
 
 def _agregar_control_perfiles(
