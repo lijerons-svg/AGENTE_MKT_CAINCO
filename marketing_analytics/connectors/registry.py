@@ -12,12 +12,14 @@ from marketing_analytics.connectors.base import BaseConnector
 from marketing_analytics.connectors.calendario_sharepoint.connector import (
     CalendarioSharePointConnector,
 )
+from marketing_analytics.connectors.clarity.connector import ClarityConnector
 from marketing_analytics.connectors.control_perfiles.connector import ControlPerfilesConnector
 from marketing_analytics.connectors.ga4.connector import GA4Connector
 from marketing_analytics.connectors.google_ads.connector import GoogleAdsConnector
 from marketing_analytics.connectors.linkedin.connector import LinkedInConnector
 from marketing_analytics.connectors.mailchimp.connector import MailchimpConnector
 from marketing_analytics.connectors.meta_ads.connector import MetaAdsConnector
+from marketing_analytics.connectors.seo.connector import SeoConnector
 from marketing_analytics.connectors.meta_organico.connector import MetaOrganicoConnector
 
 
@@ -131,5 +133,16 @@ def construir_conectores_activos(config: AppConfig, secrets: Secrets) -> list[Ba
                 secrets.google_ads_developer_token,
             )
         )
+
+    if config.seo.enabled:
+        if not secrets.google_service_account_json_path:
+            raise RuntimeError(
+                "config.yaml tiene seo.enabled: true, pero falta "
+                "GOOGLE_SERVICE_ACCOUNT_JSON_PATH en el .env (la misma de GA4)."
+            )
+        conectores.append(SeoConnector(config.seo, secrets.google_service_account_json_path))
+
+    if config.clarity.enabled:
+        conectores.append(ClarityConnector(config.clarity, secrets.clarity_tokens))
 
     return conectores

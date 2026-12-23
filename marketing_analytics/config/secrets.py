@@ -13,7 +13,7 @@ import json
 import os
 from pathlib import Path
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 def _autorizacion_google_ads() -> dict:
@@ -52,6 +52,8 @@ class Secrets(BaseModel):
     google_ads_client_id: str = ""
     google_ads_client_secret: str = ""
     google_ads_refresh_token: str = ""
+    # Un token por proyecto de Clarity: todas las variables CLARITY_TOKEN_*.
+    clarity_tokens: dict[str, str] = Field(default_factory=dict)
 
     @classmethod
     def from_env(cls) -> "Secrets":
@@ -78,4 +80,5 @@ class Secrets(BaseModel):
             google_ads_client_id=ads["client_id"],
             google_ads_client_secret=ads["client_secret"],
             google_ads_refresh_token=ads["refresh_token"],
+            clarity_tokens={k: v.strip() for k, v in os.environ.items() if k.startswith("CLARITY_TOKEN_")},
         )

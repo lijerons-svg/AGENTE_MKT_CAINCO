@@ -7,6 +7,7 @@ from __future__ import annotations
 import logging
 import time
 from typing import Any
+from urllib.parse import urlsplit
 
 import requests
 from tenacity import retry, retry_if_exception, stop_after_attempt, wait_exponential
@@ -70,3 +71,9 @@ def solicitar(metodo: str, url: str, **kwargs: Any) -> dict:
         )
 
     return respuesta.json()
+
+
+def ruta_de_url(url: str) -> str:
+    """Ruta de una página sin dominio, parámetros ni ancla — el mismo formato
+    que usa GA4, para que el filtro de página del dashboard cruce las fuentes."""
+    return urlsplit(url).path or "/"

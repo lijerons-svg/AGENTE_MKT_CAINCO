@@ -235,6 +235,32 @@ class GoogleAdsConfig(BaseModel):
     cuentas: list[CuentaGoogleAds] = Field(default_factory=list)
 
 
+class SitioSeo(BaseModel):
+    """`unidad` debe coincidir con la de ga4.propiedades para que el filtro
+    de sitio de la pestaña Web sirva para ambas."""
+
+    unidad: str
+    propiedad: str  # "sc-domain:ejemplo.com" o "https://www.ejemplo.com/"
+    prefijo: str = ""  # ej. "https://www.ejemplo.com/", si la propiedad es de dominio
+
+
+class SeoConfig(BaseModel):
+    enabled: bool = False
+    historico_desde: date | None = None  # Google conserva 16 meses
+    sitios: list[SitioSeo] = Field(default_factory=list)
+
+
+class ProyectoClarity(BaseModel):
+    unidad: str
+    proyecto_id: str = ""  # el de la URL de Clarity, para enlazar los mapas de calor
+    token_env: str  # nombre de la variable del .env, nunca el token
+
+
+class ClarityConfig(BaseModel):
+    enabled: bool = False
+    proyectos: list[ProyectoClarity] = Field(default_factory=list)
+
+
 class PerfilCompetidor(BaseModel):
     """Una página de Facebook de un competidor, para el reporte PPT.
 
@@ -269,5 +295,7 @@ class AppConfig(BaseModel):
     linkedin: LinkedInConfig = Field(default_factory=LinkedInConfig)
     ga4: GA4Config = Field(default_factory=GA4Config)
     google_ads: GoogleAdsConfig = Field(default_factory=GoogleAdsConfig)
+    seo: SeoConfig = Field(default_factory=SeoConfig)
+    clarity: ClarityConfig = Field(default_factory=ClarityConfig)
     competencia: CompetenciaConfig = Field(default_factory=CompetenciaConfig)
     reportes_pptx: ReportesPptxConfig = Field(default_factory=ReportesPptxConfig)

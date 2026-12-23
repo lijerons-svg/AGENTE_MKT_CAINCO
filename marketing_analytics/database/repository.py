@@ -19,6 +19,9 @@ from marketing_analytics.models.records import (
     GA4MetricaPagina,
     GA4MetricaPais,
     GoogleAdsMetricaCampana,
+    ClarityCaptura,
+    SeoMetricaDiaria,
+    SeoMetricaMensual,
     LinkedInOrganicoPost,
     MailchimpCampana,
     MailchimpEnlaceWhatsapp,
@@ -419,5 +422,37 @@ def upsert_mailchimp_enlaces_whatsapp(
             resultado.actualizados += 1
         else:
             resultado.descartados += 1
+    conn.commit()
+    return resultado
+
+
+def upsert_seo_diario(conn: sqlite3.Connection, registros: list[SeoMetricaDiaria]) -> ResultadoUpsert:
+    resultado = ResultadoUpsert()
+    for r in registros:
+        _registrar(resultado, _upsert_por_uid(conn, "seo_metricas_diarias", r.uid, r.model_dump(mode="json")))
+    conn.commit()
+    return resultado
+
+
+def reemplazar_seo_mensual(conn: sqlite3.Connection, registros: list[SeoMetricaMensual]) -> ResultadoUpsert:
+    """Reemplaza cada sitio+mes completo: es un ranking, y una fila que salió
+    del ranking tiene que irse en vez de quedar con valores viejos."""
+    resultado = ResultadoUpsert()
+    for unidad, mes in sorted({(r.unidad, r.mes.isoformat()) for r in registros}):
+        conn.execute("DELETE FROM seo_metricas_mensuales WHERE unidad = ? AND mes = ?", (unidad, mes))
+    conn.executemany(
+        "INSERT INTO seo_metricas_mensuales (unidad, mes, consulta, pagina, clics, impresiones, posicion) "
+        "VALUES (:unidad, :mes, :consulta, :pagina, :clics, :impresiones, :posicion)",
+        [r.model_dump(mode="json") for r in registros],
+    )
+    conn.commit()
+    resultado.actualizados += len(registros)
+    return resultado
+
+
+def upsert_clarity(conn: sqlite3.Connection, registros: list[ClarityCaptura]) -> ResultadoUpsert:
+    resultado = ResultadoUpsert()
+    for r in registros:
+        _registrar(resultado, _upsert_por_uid(conn, "clarity_capturas", r.uid, r.model_dump(mode="json")))
     conn.commit()
     return resultado

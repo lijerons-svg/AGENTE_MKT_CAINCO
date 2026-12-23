@@ -50,7 +50,10 @@ function webCanalEs(canal) {
 }
 
 function webValoresUnidad() {
-  return [...new Set((DATA.ga4.diarias || []).map((f) => f.unidad).filter(Boolean))].sort();
+  // Los sitios de Search Console y Clarity también cuentan: Innova, por
+  // ejemplo, tiene Clarity pero no una propiedad propia en GA4.
+  const filas = [...(DATA.ga4.diarias || []), ...seoFilas('diarias'), ...clarityFilas()];
+  return [...new Set(filas.map((f) => f.unidad).filter(Boolean))].sort();
 }
 
 function webFiltrarUnidad(filas) {
@@ -97,7 +100,7 @@ function webDispositivosFiltrados() {
 
 function renderFiltrosWeb() {
   renderChips('chips-unidad-web', webValoresUnidad(), estado.unidadesWeb, () => renderWeb());
-  const todasLasFilas = DATA.ga4.diarias || [];
+  const todasLasFilas = [...(DATA.ga4.diarias || []), ...seoFilas('diarias'), ...clarityFilas()];
   const anios = [...new Set(todasLasFilas.map((f) => anioDe(f.fecha)))].filter(Boolean).sort();
   const meses = [...new Set(todasLasFilas.map((f) => mesDe(f.fecha)))].filter(Boolean).sort();
   dropdownMultiple('drop-anio-web', anios, estado.aniosWeb, () => renderWeb(), null, 'Todos');
@@ -142,7 +145,9 @@ function renderSugerenciasPaginaWeb(filtro) {
     return;
   }
 
-  const todasLasPaginas = [...new Set((DATA.ga4.paginas || []).map((f) => f.pagina))];
+  const todasLasPaginas = [...new Set(
+    [...(DATA.ga4.paginas || []), ...seoFilas('mensuales'), ...clarityFilas()].map((f) => f.pagina).filter(Boolean),
+  )];
   const coincidencias = todasLasPaginas.filter((p) => p.toLowerCase().includes(filtro)).sort().slice(0, 8);
 
   if (!coincidencias.length) {
@@ -366,4 +371,6 @@ function renderWeb() {
   renderTablaWebEventos(eventos);
   renderTablaWebPaises(paises);
   renderTablaWebDispositivos(dispositivos);
+  renderSeo();
+  renderClarity();
 }

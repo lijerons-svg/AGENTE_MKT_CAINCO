@@ -315,6 +315,12 @@ __CSS_CONTROL_CONTENIDO__
       </div>
     </div>
 
+    <div class="subtabs">
+      <button class="subtab-btn activo" data-subtab-grupo="web" data-subtab="web-trafico" type="button">Tráfico</button>
+      <button class="subtab-btn" data-subtab-grupo="web" data-subtab="web-seo" type="button">SEO y Clarity</button>
+    </div>
+
+    <div class="subtab-panel activo" data-subtab-grupo="web" id="subtab-web-trafico" data-titulo-impresion="Web · Tráfico">
     <div class="seccion">
       <div class="seccion-cabecera">
         <h2>Tráfico del sitio</h2>
@@ -353,6 +359,47 @@ __CSS_CONTROL_CONTENIDO__
           <h2>Visitantes por dispositivo</h2>
           <p class="subtitulo" id="subtitulo-dispositivos-web">Tipo de dispositivo usado.</p>
           <div id="tabla-web-dispositivos"></div>
+        </section>
+      </div>
+    </div>
+    </div>
+
+    <div class="subtab-panel" data-subtab-grupo="web" id="subtab-web-seo" data-titulo-impresion="Web · SEO y Clarity">
+      <div class="seccion">
+        <div class="seccion-cabecera">
+          <h2>SEO: cómo te encuentran en Google</h2>
+          <p>Resultados orgánicos (sin pauta) según Google Search Console. Los últimos 2 o 3 días pueden cambiar.</p>
+        </div>
+        <div class="kpis" id="kpis-seo"></div>
+        <section class="panel">
+          <h2>Evolución en Google</h2>
+          <p class="subtitulo" id="subtitulo-seo-evolucion"></p>
+          <div class="chips-filtro" id="chips-metrica-seo"></div>
+          <div id="chart-seo-evolucion" class="grafico-alto"></div>
+        </section>
+        <section class="panel">
+          <h2>Qué buscan</h2>
+          <p class="subtitulo">Principales búsquedas de cada mes. Google oculta las muy poco frecuentes, por eso no suman el total.</p>
+          <div id="tabla-seo-consultas"></div>
+        </section>
+        <section class="panel">
+          <h2>Páginas que aparecen en Google</h2>
+          <p class="subtitulo">Principales páginas de cada mes.</p>
+          <div id="tabla-seo-paginas"></div>
+        </section>
+      </div>
+
+      <div class="seccion">
+        <div class="seccion-cabecera">
+          <h2>Clarity: qué hacen dentro del sitio</h2>
+          <p id="intro-clarity"></p>
+        </div>
+        <div class="chips-filtro" id="enlaces-clarity" style="margin-bottom:16px"></div>
+        <div class="kpis" id="kpis-clarity"></div>
+        <section class="panel">
+          <h2>Páginas con más fricción</h2>
+          <p class="subtitulo">Porcentaje de sesiones de cada página en las que apareció la señal.</p>
+          <div id="tabla-clarity-paginas"></div>
         </section>
       </div>
     </div>

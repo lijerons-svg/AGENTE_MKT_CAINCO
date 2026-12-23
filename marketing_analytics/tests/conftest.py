@@ -1,5 +1,5 @@
+import os
 import sqlite3
-
 import pytest
 
 from marketing_analytics.database.connection import initialize_schema
@@ -31,3 +31,5 @@ def _entorno_de_secretos_limpio(monkeypatch):
     monkeypatch.delenv("GOOGLE_ADS_REFRESH_TOKEN", raising=False)
     monkeypatch.delenv("GOOGLE_ADS_AUTORIZACION_JSON_PATH", raising=False)
     monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    for clave in [k for k in os.environ if k.startswith("CLARITY_TOKEN_")]:
+        monkeypatch.delenv(clave)

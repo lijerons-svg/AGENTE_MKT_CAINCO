@@ -139,6 +139,8 @@ def construir_datos_control_contenido(
         "roi_eventos": roi_eventos,
         "ga4": _construir_datos_ga4(conn),
         "google_ads": _construir_datos_google_ads(conn, config),
+        "seo": _construir_datos_seo(conn),
+        "clarity": _construir_datos_clarity(conn, config),
     }
 
 
@@ -197,6 +199,35 @@ def _construir_datos_ga4(conn: sqlite3.Connection) -> dict:
             FROM ga4_metricas_dispositivos ORDER BY fecha
             """,
         ),
+    }
+
+
+def _construir_datos_seo(conn: sqlite3.Connection) -> dict:
+    return {
+        "diarias": _filas_a_dicts(
+            conn, "SELECT unidad, fecha, clics, impresiones, posicion FROM seo_metricas_diarias ORDER BY fecha"
+        ),
+        "mensuales": _filas_a_dicts(
+            conn,
+            "SELECT unidad, mes AS fecha, consulta, pagina, clics, impresiones, posicion "
+            "FROM seo_metricas_mensuales ORDER BY mes",
+        ),
+    }
+
+
+def _construir_datos_clarity(conn: sqlite3.Connection, config: AppConfig) -> dict:
+    return {
+        "capturas": _filas_a_dicts(
+            conn,
+            """
+            SELECT unidad, fecha, dias, pagina, sesiones, usuarios, paginas_por_sesion, scroll,
+                   tiempo_activo, clics_fallidos, clics_rabia, retrocesos, errores_script
+            FROM clarity_capturas ORDER BY fecha
+            """,
+        ),
+        "proyectos": [
+            {"unidad": p.unidad, "id": p.proyecto_id} for p in config.clarity.proyectos if p.proyecto_id
+        ],
     }
 
 

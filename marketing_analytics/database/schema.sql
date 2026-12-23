@@ -246,6 +246,52 @@ CREATE TABLE IF NOT EXISTS google_ads_metricas_campanas (
     actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+CREATE TABLE IF NOT EXISTS seo_metricas_diarias (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL UNIQUE,
+    unidad TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    clics INTEGER NOT NULL DEFAULT 0,
+    impresiones INTEGER NOT NULL DEFAULT 0,
+    posicion REAL NOT NULL DEFAULT 0,
+    creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+    actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS seo_metricas_mensuales (
+    unidad TEXT NOT NULL,
+    mes TEXT NOT NULL,
+    consulta TEXT NOT NULL DEFAULT '',
+    pagina TEXT NOT NULL,
+    clics INTEGER NOT NULL DEFAULT 0,
+    impresiones INTEGER NOT NULL DEFAULT 0,
+    posicion REAL NOT NULL DEFAULT 0,
+    PRIMARY KEY (unidad, mes, consulta, pagina)
+);
+
+CREATE TABLE IF NOT EXISTS clarity_capturas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    uid TEXT NOT NULL UNIQUE,
+    unidad TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    dias INTEGER NOT NULL DEFAULT 1,
+    pagina TEXT NOT NULL DEFAULT '',
+    sesiones INTEGER NOT NULL DEFAULT 0,
+    usuarios INTEGER NOT NULL DEFAULT 0,
+    paginas_por_sesion REAL NOT NULL DEFAULT 0,
+    scroll REAL NOT NULL DEFAULT 0,
+    tiempo_activo REAL NOT NULL DEFAULT 0,
+    tiempo_total REAL NOT NULL DEFAULT 0,
+    clics_fallidos REAL NOT NULL DEFAULT 0,
+    clics_rabia REAL NOT NULL DEFAULT 0,
+    retrocesos REAL NOT NULL DEFAULT 0,
+    scroll_excesivo REAL NOT NULL DEFAULT 0,
+    errores_script REAL NOT NULL DEFAULT 0,
+    clics_error REAL NOT NULL DEFAULT 0,
+    creado_en TEXT NOT NULL DEFAULT (datetime('now')),
+    actualizado_en TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 CREATE TABLE IF NOT EXISTS configuracion (
     clave TEXT PRIMARY KEY,
     valor TEXT NOT NULL,

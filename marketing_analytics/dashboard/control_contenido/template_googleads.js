@@ -168,43 +168,43 @@ const GADS_METRICAS = {
 };
 const GADS_COLORES = ['#2f7fc1', '#d9730d', '#0f9b8e', '#8a4fbf', '#c2417c', '#7a8b1f'];
 
-/* Una sola curva con el total o, al elegir entre 2 y 6 campañas, una línea
-   por campaña para compararlas. Con más de 6 no se distinguen: va el total. */
+/* Un panel por métrica elegida. Al elegir entre 2 y 6 campañas, cada panel
+   trae una línea por campaña; con más de 6 no se distinguen: va el total. */
 function renderChartGoogleAdsEvolucion(filas) {
-  const metrica = estado.metricaGAds;
-  const campo = GADS_METRICAS[metrica];
-  renderChipsUnico('chips-metrica-gads', Object.keys(GADS_METRICAS), metrica, (m) => {
-    estado.metricaGAds = m;
+  renderChipsMultiples('chips-metrica-gads', Object.keys(GADS_METRICAS), estado.metricasGAds, () => {
     renderChartGoogleAdsEvolucion(gadsFiltradas());
   });
+  // En el orden de los botones, no en el que se fueron eligiendo.
+  const metricas = Object.keys(GADS_METRICAS).filter((m) => estado.metricasGAds.has(m));
 
   const nombres = [...new Set(filas.map((f) => f.campana))].sort();
   const comparar = estado.campanasGAds.size > 1 && nombres.length > 1 && nombres.length <= GADS_COLORES.length;
-  document.getElementById('titulo-gads-evolucion').textContent = `${metrica} por día`;
+  document.getElementById('titulo-gads-evolucion').textContent =
+    metricas.length === 1 ? `${metricas[0]} por día` : 'Evolución por día';
   document.getElementById('subtitulo-gads-evolucion').textContent = comparar
     ? 'Una línea por cada campaña elegida.'
     : nombres.length === 1 ? nombres[0] : `Total de ${nombres.length} campañas en el período filtrado.`;
 
   const fechas = [...new Set(filas.map((f) => f.fecha))].sort();
-  const serie = (subconjunto) => {
+  const serie = (subconjunto, campo) => {
     const porDia = {};
     subconjunto.forEach((f) => { porDia[f.fecha] = (porDia[f.fecha] || 0) + (Number(f[campo]) || 0); });
     return fechas.map((f) => porDia[f] || 0);
   };
-  const linea = (y, color, extra) => ({
-    type: 'scatter', mode: fechas.length === 1 ? 'markers' : 'lines', x: fechas, y,
-    line: { width: 3, color }, marker: { color }, ...extra,
-  });
   const escapar = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const monedas = [...new Set(filas.map((f) => f.moneda).filter(Boolean))];
 
-  const trazas = !fechas.length ? [] : comparar
-    ? nombres.map((n, i) => linea(serie(filas.filter((f) => f.campana === n)), GADS_COLORES[i], { name: escapar(n) }))
-    : [linea(serie(filas), getComputedStyleVar('--accent'), { name: metrica, fill: 'tozeroy' })];
-
-  graficar(
+  graficarPaneles(
     'chart-gads-evolucion',
-    trazas,
-    comparar ? { showlegend: true, legend: { orientation: 'h', y: -0.18 }, hovermode: 'x unified' } : {},
+    fechas,
+    metricas.map((m) => ({
+      titulo: m === 'Inversión' && monedas.length === 1 ? `${m} (${SIMBOLO_MONEDA[monedas[0]] || monedas[0]})` : m,
+      series: comparar
+        ? nombres.map((n, i) => ({
+          nombre: escapar(n), color: GADS_COLORES[i], y: serie(filas.filter((f) => f.campana === n), GADS_METRICAS[m]),
+        }))
+        : [{ nombre: m, color: getComputedStyleVar('--accent'), y: serie(filas, GADS_METRICAS[m]) }],
+    })),
     'Sin datos para las campañas y el período elegidos.',
   );
 }

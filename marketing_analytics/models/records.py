@@ -377,6 +377,60 @@ class GoogleAdsMetricaCampana(BaseModel):
         return f"{self.fuente}|{self.customer_id}|{self.fecha.isoformat()}|{self.campana_id}"
 
 
+class SeoMetricaDiaria(BaseModel):
+    """Un día de UN sitio en los resultados de búsqueda de Google."""
+
+    unidad: str
+    fecha: datetime.date
+    clics: int = 0
+    impresiones: int = 0
+    posicion: float = 0.0
+
+    @property
+    def uid(self) -> str:
+        return f"seo|{self.unidad}|{self.fecha.isoformat()}"
+
+
+class SeoMetricaMensual(BaseModel):
+    """Una página en un mes, o una búsqueda que llevó a esa página
+    (consulta='' es el total de la página)."""
+
+    unidad: str
+    mes: datetime.date
+    consulta: str = ""
+    pagina: str
+    clics: int = 0
+    impresiones: int = 0
+    posicion: float = 0.0
+
+
+class ClarityCaptura(BaseModel):
+    """Comportamiento en las últimas `dias`*24 horas al momento de la corrida.
+    pagina='' es el sitio entero. Las señales (clics fallidos, rabia…) son
+    cantidad de sesiones en las que aparecieron."""
+
+    unidad: str
+    fecha: datetime.date
+    dias: int = 1
+    pagina: str = ""
+    sesiones: int = 0
+    usuarios: int = 0
+    paginas_por_sesion: float = 0.0
+    scroll: float = 0.0
+    tiempo_activo: float = 0.0
+    tiempo_total: float = 0.0
+    clics_fallidos: float = 0.0
+    clics_rabia: float = 0.0
+    retrocesos: float = 0.0
+    scroll_excesivo: float = 0.0
+    errores_script: float = 0.0
+    clics_error: float = 0.0
+
+    @property
+    def uid(self) -> str:
+        return f"clarity|{self.unidad}|{self.fecha.isoformat()}|{self.pagina}"
+
+
 class EjecucionLog(BaseModel):
     hora_inicio: datetime.datetime
     hora_fin: datetime.datetime | None = None

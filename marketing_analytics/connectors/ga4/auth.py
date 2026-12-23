@@ -25,7 +25,7 @@ def _base64url(datos: bytes) -> str:
     return base64.urlsafe_b64encode(datos).rstrip(b"=").decode("ascii")
 
 
-def _firmar_assertion(cuenta_servicio: dict) -> str:
+def _firmar_assertion(cuenta_servicio: dict, scope: str = _SCOPE) -> str:
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import padding
 
@@ -33,7 +33,7 @@ def _firmar_assertion(cuenta_servicio: dict) -> str:
     encabezado = {"alg": "RS256", "typ": "JWT"}
     cuerpo = {
         "iss": cuenta_servicio["client_email"],
-        "scope": _SCOPE,
+        "scope": scope,
         "aud": TOKEN_URL,
         "iat": ahora,
         "exp": ahora + 3600,
@@ -50,7 +50,7 @@ def _firmar_assertion(cuenta_servicio: dict) -> str:
     return f"{segmento}.{_base64url(firma)}"
 
 
-def obtener_token(ruta_credenciales: str) -> str:
+def obtener_token(ruta_credenciales: str, scope: str = _SCOPE) -> str:
     """Pide un access_token de corta duración (1 hora) a Google, a partir
     del archivo .json de la cuenta de servicio descargado desde Google
     Cloud Console. No vale la pena cachear ese token: cada corrida de la
@@ -59,7 +59,7 @@ def obtener_token(ruta_credenciales: str) -> str:
     with open(ruta_credenciales, encoding="utf-8") as f:
         cuenta_servicio = json.load(f)
 
-    assertion = _firmar_assertion(cuenta_servicio)
+    assertion = _firmar_assertion(cuenta_servicio, scope)
     data = solicitar(
         "POST",
         TOKEN_URL,

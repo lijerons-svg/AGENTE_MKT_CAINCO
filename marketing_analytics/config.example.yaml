@@ -99,6 +99,26 @@ google_ads:
       customer_id: "REEMPLAZAR"
       moneda: "BOB"
 
+seo:
+  # Google Search Console, con la misma cuenta de servicio que GA4: agregar
+  # su correo como usuario "Restringido" de la propiedad y habilitar la
+  # "Google Search Console API" en su proyecto de Google Cloud.
+  enabled: false
+  historico_desde: 2026-01-01  # Google conserva 16 meses
+  sitios:
+    - unidad: "Marca X"  # igual que en ga4.propiedades
+      propiedad: "sc-domain:ejemplo.com"
+      prefijo: "https://www.ejemplo.com/"
+
+clarity:
+  # Microsoft solo entrega los últimos 3 días: el historial se arma guardando
+  # una captura en cada corrida. Token: Clarity > Settings > Data Export.
+  enabled: false
+  proyectos:
+    - unidad: "Marca X"
+      proyecto_id: ""
+      token_env: "CLARITY_TOKEN_MARCA_X"  # el token va en el .env
+
 competencia:
   # Solo para el reporte PPT mensual (marketing_analytics.reports_pptx).
   # Solo Facebook: es la única red donde Meta expone públicamente

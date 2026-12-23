@@ -44,6 +44,7 @@ const estado = {
   // páginas distintas, ni un chip por cada una ni tipear a mano son
   // prácticos para elegir una landing puntual).
   paginaWeb: null,
+  metricasSeo: new Set(['Clics', 'Impresiones']),
   // Google Ads: "unidad" acá son cuentas de pauta paga (una por marca),
   // día a día real como Web — mismo motivo para no compartir estado con
   // ninguna otra pestaña.
@@ -51,7 +52,7 @@ const estado = {
   aniosGAds: new Set(),
   mesesGAds: new Set(),
   campanasGAds: new Set(), // nombres de campaña elegidos (vacío = todas)
-  metricaGAds: 'Inversión', // qué dibuja el gráfico por día
+  metricasGAds: new Set(['Inversión']), // qué dibuja el gráfico por día
 };
 
 /* Cualquier cambio en un filtro compartido repinta ambas pestañas que lo
@@ -279,6 +280,28 @@ document.addEventListener('click', () => {
   document.querySelectorAll('.dropdown-panel.visible').forEach((p) => p.classList.remove('visible'));
 });
 
+/* Chips de selección múltiple que no pueden quedar vacíos (qué métricas
+   mostrar): sacar la última no hace nada, un gráfico sin métrica no existe. */
+function renderChipsMultiples(contenedorId, valores, seleccion, onChange) {
+  const cont = document.getElementById(contenedorId);
+  if (!cont) return;
+  cont.textContent = '';
+  valores.forEach((valor) => {
+    const activo = seleccion.has(valor);
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip-filtro' + (activo ? ' activo' : '');
+    chip.setAttribute('aria-pressed', String(activo));
+    chip.textContent = valor;
+    chip.addEventListener('click', () => {
+      if (!activo) seleccion.add(valor);
+      else if (seleccion.size > 1) seleccion.delete(valor);
+      onChange();
+    });
+    cont.appendChild(chip);
+  });
+}
+
 /* Chips de selección única (sin "Todos"): reemplazan al dropdown de unidad. */
 function renderChipsUnico(contenedorId, valores, valorActual, onChange) {
   const cont = document.getElementById(contenedorId);
@@ -442,6 +465,51 @@ function graficar(id, trazas, layoutExtra, mensajeVacio) {
   altoGrafico(cont, true);
   Plotly.newPlot(cont, redondearBarras(trazas), layoutBase(layoutExtra || {}), plotlyConfig());
   return cont;
+}
+
+/* Un panel por métrica, apilados y con las mismas fechas abajo. Cada métrica
+   tiene su propia escala: en un solo eje, 2.000 impresiones aplastarían
+   contra el cero a 8 conversiones.
+   paneles: [{ titulo, invertir, series: [{ nombre, color, y }] }] */
+function graficarPaneles(id, fechas, paneles, mensajeVacio) {
+  const cont = document.getElementById(id);
+  if (!cont) return;
+  const n = paneles.length;
+  const varias = paneles.some((p) => p.series.length > 1);
+  const separacion = n > 1 ? 0.24 / n : 0;
+  const alto = (1 - separacion * (n - 1)) / n;
+  const texto = getComputedStyleVar('--text-primary');
+  const grid = getComputedStyleVar('--gridline');
+  const trazas = [];
+  const extra = {
+    margin: { t: 34, r: 20, b: 42, l: 56 },
+    annotations: [], hovermode: 'x unified', showlegend: varias,
+    legend: { orientation: 'h', y: -0.16 / n, yanchor: 'top' },
+    xaxis: { gridcolor: grid, zerolinecolor: grid, automargin: true, anchor: n > 1 ? `y${n}` : 'y', tickformat: '%d/%m' },
+  };
+
+  paneles.forEach((panel, i) => {
+    const eje = i ? `y${i + 1}` : 'y';
+    const techo = 1 - i * (alto + separacion);
+    extra[i ? `yaxis${i + 1}` : 'yaxis'] = {
+      domain: [Math.max(0, techo - alto), techo], gridcolor: grid, zerolinecolor: grid, automargin: true,
+      nticks: n > 1 ? 4 : 6, ...(panel.invertir ? { autorange: 'reversed' } : { rangemode: 'tozero' }),
+    };
+    extra.annotations.push({
+      text: `<b>${panel.titulo}</b>`, xref: 'paper', yref: 'paper', x: 0, y: techo,
+      xanchor: 'left', yanchor: 'bottom', yshift: 6, showarrow: false, font: { size: 13, color: texto },
+    });
+    panel.series.forEach((s) => trazas.push({
+      type: 'scatter', mode: fechas.length === 1 ? 'markers' : 'lines', x: fechas, y: s.y, yaxis: eje,
+      name: varias ? s.nombre : panel.titulo, legendgroup: s.nombre, showlegend: varias && i === 0,
+      line: { width: 3, color: s.color }, marker: { color: s.color },
+      ...(varias || panel.invertir ? {} : { fill: 'tozeroy' }),
+      hovertemplate: `${varias && n > 1 ? `${panel.titulo}: ` : ''}%{y:,.2~f}`,
+    }));
+  });
+
+  cont.dataset.altoOriginal = n > 1 ? `${190 * n + 80}px` : '';
+  graficar(id, fechas.length ? trazas : [], extra, mensajeVacio);
 }
 
 /* ---------- tabla ordenable + paginada ----------
