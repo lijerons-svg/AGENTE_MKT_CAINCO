@@ -49,6 +49,8 @@ def mapear(unidad: str, fecha: datetime.date, dias: int, respuesta: list[dict]) 
                 campo = _SENALES[nombre]
                 con_senal = _num(fila, "sessionscount") * _num(fila, "sessionswithmetricpercentage") / 100
                 acc[campo] = acc.get(campo, 0) + con_senal
+                if campo == "clics_fallidos":
+                    acc["base"] = acc.get("base", 0) + _num(fila, "sessionscount")
             elif nombre in ("scrolldepth", "engagementtime"):
                 acc = por_pagina.setdefault(pagina, {})
                 for campo, clave in (
@@ -60,13 +62,16 @@ def mapear(unidad: str, fecha: datetime.date, dias: int, respuesta: list[dict]) 
 
     capturas = []
     for pagina, acc in por_pagina.items():
-        sesiones = acc.get("sesiones", 0)
+        # sessionsCount es el total sin bots que Clarity usa como base de sus
+        # propios porcentajes. "Traffic" no aclara si totalSessionCount ya
+        # excluye los bots, así que solo se usa si falta el otro.
+        sesiones = acc.get("base") or acc.get("sesiones", 0)
         if not sesiones:
             continue
         promedio = lambda c: acc.get(c, 0) / acc["n_" + c] if acc.get("n_" + c) else 0.0  # noqa: E731
         capturas.append(ClarityCaptura(
             unidad=unidad, fecha=fecha, dias=dias, pagina=pagina, sesiones=round(sesiones),
-            usuarios=round(acc.get("usuarios", 0)), paginas_por_sesion=round(acc.get("pps", 0) / sesiones, 2),
+            usuarios=round(acc.get("usuarios", 0)), paginas_por_sesion=round(acc.get("pps", 0) / acc["sesiones"], 2) if acc.get("sesiones") else 0,
             scroll=round(promedio("scroll"), 2), tiempo_activo=round(promedio("tiempo_activo"), 1),
             tiempo_total=round(promedio("tiempo_total"), 1),
             **{campo: round(acc.get(campo, 0), 1) for campo in _SENALES.values()},
