@@ -50,6 +50,8 @@ const estado = {
   unidadesGAds: new Set(),
   aniosGAds: new Set(),
   mesesGAds: new Set(),
+  campanasGAds: new Set(), // nombres de campaña elegidos (vacío = todas)
+  metricaGAds: 'Inversión', // qué dibuja el gráfico por día
 };
 
 /* Cualquier cambio en un filtro compartido repinta ambas pestañas que lo

@@ -223,6 +223,9 @@ main { padding: var(--sp-5) clamp(16px, 4vw, 56px) var(--sp-8); max-width: 1520p
 .dropdown-opcion:hover { background: var(--surface-2); color: var(--text-primary); }
 .dropdown-opcion.activa { color: var(--text-primary); font-weight: 560; }
 .dropdown-opcion input { accent-color: var(--accent); cursor: pointer; margin: 0; }
+.dropdown-campanas .dropdown-panel { width: 420px; max-width: calc(100vw - 48px); max-height: 340px; }
+.dropdown-campanas .dropdown-boton > span:first-child { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+.dropdown-campanas .buscador { width: 100%; max-width: none; margin-bottom: 6px; box-sizing: border-box; }
 
 /* ---------- semáforo de indicadores ----------
    Verde/amarillo/rojo contra referencias de industria, no contra el propio

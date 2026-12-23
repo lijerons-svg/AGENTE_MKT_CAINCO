@@ -372,6 +372,10 @@ __CSS_CONTROL_CONTENIDO__
         <label>Mes</label>
         <div id="drop-mes-gads"></div>
       </div>
+      <div class="grupo-filtro">
+        <label>Campaña</label>
+        <div id="drop-campana-gads"></div>
+      </div>
     </div>
 
     <div class="seccion">
@@ -382,14 +386,15 @@ __CSS_CONTROL_CONTENIDO__
       <div class="kpis" id="kpis-gads"></div>
 
       <section class="panel">
-        <h2>Inversión por día</h2>
-        <p class="subtitulo">Por día, dentro del período filtrado.</p>
+        <h2 id="titulo-gads-evolucion">Inversión por día</h2>
+        <p class="subtitulo" id="subtitulo-gads-evolucion"></p>
+        <div class="chips-filtro" id="chips-metrica-gads"></div>
         <div id="chart-gads-evolucion" class="grafico-alto"></div>
       </section>
 
       <section class="panel">
         <h2>Campañas</h2>
-        <p class="subtitulo">Desglose por campaña del período filtrado.</p>
+        <p class="subtitulo">Desglose de las campañas filtradas en el período elegido.</p>
         <div id="tabla-gads-campanas"></div>
       </section>
     </div>

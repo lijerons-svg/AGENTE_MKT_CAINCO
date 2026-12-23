@@ -14,9 +14,105 @@ function gadsFiltrarUnidad(filas) {
   return estado.unidadesGAds.size ? filas.filter((f) => estado.unidadesGAds.has(f.unidad)) : filas;
 }
 
-function gadsFiltradas() {
+/* Cuenta + período, sin el filtro de campaña: define qué campañas se ofrecen. */
+function gadsDelPeriodo() {
   const porUnidad = gadsFiltrarUnidad(DATA.google_ads.campanas || []);
   return filtrarPorAnioMes(porUnidad, 'fecha', estado.aniosGAds, estado.mesesGAds);
+}
+
+function gadsFiltradas() {
+  const filas = gadsDelPeriodo();
+  return estado.campanasGAds.size ? filas.filter((f) => estado.campanasGAds.has(f.campana)) : filas;
+}
+
+/* Filtro por nombre de campaña, con buscador. A diferencia de
+   dropdownMultiple no se vuelve a armar al marcar una opción: con muchas
+   campañas hay que poder elegir varias sin que el panel se cierre. */
+function renderFiltroCampanas() {
+  const cont = document.getElementById('drop-campana-gads');
+  if (!cont) return;
+  const elegidas = estado.campanasGAds;
+  // Las ya elegidas siguen en la lista aunque el período nuevo no las tenga,
+  // para que siempre se puedan destildar.
+  const nombres = [...new Set([...gadsDelPeriodo().map((f) => f.campana), ...elegidas])].filter(Boolean).sort();
+
+  cont.textContent = '';
+  cont.className = 'dropdown-multi dropdown-campanas';
+  if (!nombres.length) {
+    cont.innerHTML = '<span class="vacio" style="padding:0">Sin datos</span>';
+    return;
+  }
+
+  const boton = document.createElement('button');
+  boton.type = 'button';
+  const resumen = document.createElement('span');
+  const flecha = document.createElement('span');
+  flecha.className = 'dropdown-flecha';
+  flecha.textContent = '▾';
+  boton.append(resumen, flecha);
+
+  const panel = document.createElement('div');
+  panel.className = 'dropdown-panel';
+  const buscador = document.createElement('input');
+  buscador.type = 'search';
+  buscador.className = 'buscador';
+  buscador.placeholder = 'Buscar por nombre…';
+  buscador.setAttribute('aria-label', 'Buscar campaña por nombre');
+  const lista = document.createElement('div');
+  panel.append(buscador, lista);
+
+  const normalizar = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+  function opcion(texto, activa, alCambiar) {
+    const label = document.createElement('label');
+    label.className = 'dropdown-opcion' + (activa ? ' activa' : '');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = activa;
+    check.addEventListener('change', () => { alCambiar(check.checked); actualizar(); renderResultadosGoogleAds(); });
+    const span = document.createElement('span');
+    span.textContent = texto;
+    label.append(check, span);
+    lista.appendChild(label);
+  }
+
+  function actualizar() {
+    boton.className = 'dropdown-boton' + (elegidas.size ? ' con-seleccion' : '');
+    resumen.textContent = !elegidas.size ? 'Todas' : elegidas.size === 1 ? [...elegidas][0] : `${elegidas.size} campañas`;
+    boton.title = [...elegidas].join('\n');
+
+    // Cada palabra se busca por separado: "innova diario" encuentra
+    // "… INNOVA UP - Diario".
+    const palabras = normalizar(buscador.value).split(/\s+/).filter(Boolean);
+    const visibles = nombres.filter((n) => palabras.every((p) => normalizar(n).includes(p)));
+    lista.textContent = '';
+    if (!palabras.length) {
+      opcion('Todas', !elegidas.size, () => elegidas.clear());
+    } else if (visibles.length > 1) {
+      opcion(`Las ${visibles.length} que coinciden`, visibles.every((n) => elegidas.has(n)), (marcar) => {
+        visibles.forEach((n) => (marcar ? elegidas.add(n) : elegidas.delete(n)));
+      });
+    }
+    visibles.forEach((n) => opcion(n, elegidas.has(n), (marcar) => (marcar ? elegidas.add(n) : elegidas.delete(n))));
+    if (!visibles.length) {
+      const vacio = document.createElement('p');
+      vacio.className = 'vacio';
+      vacio.textContent = 'Ninguna campaña coincide.';
+      lista.appendChild(vacio);
+    }
+  }
+
+  buscador.addEventListener('input', actualizar);
+  boton.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const abierto = panel.classList.contains('visible');
+    document.querySelectorAll('.dropdown-panel.visible').forEach((p) => p.classList.remove('visible'));
+    if (!abierto) { panel.classList.add('visible'); buscador.focus(); }
+  });
+  panel.addEventListener('click', (ev) => ev.stopPropagation());
+
+  actualizar();
+  cont.append(boton, panel);
 }
 
 function renderFiltrosGoogleAds() {
@@ -26,6 +122,7 @@ function renderFiltrosGoogleAds() {
   const meses = [...new Set(todasLasFilas.map((f) => mesDe(f.fecha)))].filter(Boolean).sort();
   dropdownMultiple('drop-anio-gads', anios, estado.aniosGAds, () => renderGoogleAds(), null, 'Todos');
   dropdownMultiple('drop-mes-gads', meses, estado.mesesGAds, () => renderGoogleAds(), (m) => MES_CORTO[Number(m) - 1] || m, 'Todos');
+  renderFiltroCampanas();
 }
 
 /* Símbolo de la moneda de facturación. Con cuentas en monedas distintas no
@@ -66,25 +163,49 @@ function renderKpisGoogleAds(filas) {
   });
 }
 
+const GADS_METRICAS = {
+  'Inversión': 'costo', Impresiones: 'impresiones', Clics: 'clics', Conversiones: 'conversiones',
+};
+const GADS_COLORES = ['#2f7fc1', '#d9730d', '#0f9b8e', '#8a4fbf', '#c2417c', '#7a8b1f'];
+
+/* Una sola curva con el total o, al elegir entre 2 y 6 campañas, una línea
+   por campaña para compararlas. Con más de 6 no se distinguen: va el total. */
 function renderChartGoogleAdsEvolucion(filas) {
-  const porDia = {};
-  filas.forEach((f) => {
-    porDia[f.fecha] = (porDia[f.fecha] || 0) + (Number(f.costo) || 0);
+  const metrica = estado.metricaGAds;
+  const campo = GADS_METRICAS[metrica];
+  renderChipsUnico('chips-metrica-gads', Object.keys(GADS_METRICAS), metrica, (m) => {
+    estado.metricaGAds = m;
+    renderChartGoogleAdsEvolucion(gadsFiltradas());
   });
-  const fechas = Object.keys(porDia).sort();
+
+  const nombres = [...new Set(filas.map((f) => f.campana))].sort();
+  const comparar = estado.campanasGAds.size > 1 && nombres.length > 1 && nombres.length <= GADS_COLORES.length;
+  document.getElementById('titulo-gads-evolucion').textContent = `${metrica} por día`;
+  document.getElementById('subtitulo-gads-evolucion').textContent = comparar
+    ? 'Una línea por cada campaña elegida.'
+    : nombres.length === 1 ? nombres[0] : `Total de ${nombres.length} campañas en el período filtrado.`;
+
+  const fechas = [...new Set(filas.map((f) => f.fecha))].sort();
+  const serie = (subconjunto) => {
+    const porDia = {};
+    subconjunto.forEach((f) => { porDia[f.fecha] = (porDia[f.fecha] || 0) + (Number(f[campo]) || 0); });
+    return fechas.map((f) => porDia[f] || 0);
+  };
+  const linea = (y, color, extra) => ({
+    type: 'scatter', mode: fechas.length === 1 ? 'markers' : 'lines', x: fechas, y,
+    line: { width: 3, color }, marker: { color }, ...extra,
+  });
+  const escapar = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+  const trazas = !fechas.length ? [] : comparar
+    ? nombres.map((n, i) => linea(serie(filas.filter((f) => f.campana === n)), GADS_COLORES[i], { name: escapar(n) }))
+    : [linea(serie(filas), getComputedStyleVar('--accent'), { name: metrica, fill: 'tozeroy' })];
 
   graficar(
     'chart-gads-evolucion',
-    [{
-      type: 'scatter',
-      mode: 'lines',
-      line: { shape: 'spline', smoothing: 0.4, width: 3, color: getComputedStyleVar('--accent') },
-      fill: 'tozeroy',
-      x: fechas,
-      y: fechas.map((f) => porDia[f]),
-    }],
-    {},
-    'Sin inversión en el período filtrado.',
+    trazas,
+    comparar ? { showlegend: true, legend: { orientation: 'h', y: -0.18 }, hovermode: 'x unified' } : {},
+    'Sin datos para las campañas y el período elegidos.',
   );
 }
 
@@ -134,12 +255,16 @@ function renderTablaGoogleAdsCampanas(filas) {
   );
 }
 
-function renderGoogleAds() {
-  if (!DATA.google_ads) return; // corridas viejas, antes de este tab, no traen la clave
-  renderFiltrosGoogleAds();
+/* Todo lo que depende de los filtros, sin volver a armar los filtros. */
+function renderResultadosGoogleAds() {
   const filas = gadsFiltradas();
-
   renderKpisGoogleAds(filas);
   renderChartGoogleAdsEvolucion(filas);
   renderTablaGoogleAdsCampanas(filas);
+}
+
+function renderGoogleAds() {
+  if (!DATA.google_ads) return; // corridas viejas, antes de este tab, no traen la clave
+  renderFiltrosGoogleAds();
+  renderResultadosGoogleAds();
 }
