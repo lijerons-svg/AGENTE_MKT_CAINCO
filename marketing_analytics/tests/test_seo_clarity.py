@@ -52,7 +52,7 @@ def test_seo_filtra_el_subdominio_y_junta_variantes_de_la_misma_pagina(conn):
 _CLARITY = ClarityConfig(proyectos=[{"unidad": "Innova", "token_env": "CLARITY_TOKEN_INNOVA"}])
 _SIN_DIMENSION = [
     {"metricName": "Traffic", "information": [{
-        "totalSessionCount": "69", "totalBotSessionCount": "13", "distinctUserCount": "34", "pagesPerSessionPercentage": 6.75}]},
+        "totalSessionCount": "56", "totalBotSessionCount": "13", "distinctUserCount": "34", "pagesPerSessionPercentage": 6.75}]},
     {"metricName": "DeadClickCount", "information": [{"sessionsCount": "56", "sessionsWithMetricPercentage": 21.43}]},
     {"metricName": "ScrollDepth", "information": [{"averageScrollDepth": 70.82}]},
     {"metricName": "EngagementTime", "information": [{"totalTime": "324", "activeTime": "180"}]},
